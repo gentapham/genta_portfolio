@@ -313,15 +313,30 @@ html {
 /* ---------- player card: 3D tilt + ember glow ---------- */
 .tilt {
   transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 0.25s ease-out;
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
   will-change: transform;
 }
+/* Glow behind the card. It is its own blurred layer and only opacity and
+   transform are animated, so the browser composites it on the GPU instead of
+   repainting the card (an animated drop-shadow filter did, and stuttered). */
 .ember-glow {
-  animation: ember-glow 3.6s ease-in-out infinite;
+  position: relative;
+}
+.ember-glow::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  z-index: -1; /* stays behind the card: .tilt's transform makes a stacking context */
+  background: linear-gradient(160deg, var(--accent-2), var(--accent) 55%, #dc2626);
+  filter: blur(42px);
+  opacity: 0.45;
+  pointer-events: none;
+  will-change: opacity, transform;
+  animation: ember-glow 4.2s ease-in-out infinite alternate;
 }
 @keyframes ember-glow {
-  0%, 100% { filter: drop-shadow(0 0 18px color-mix(in oklab, var(--accent) 35%, transparent)); }
-  50% { filter: drop-shadow(0 0 38px color-mix(in oklab, var(--accent) 60%, transparent)); }
+  from { opacity: 0.32; transform: scale(0.97); }
+  to { opacity: 0.72; transform: scale(1.06); }
 }
 
 /* ---------- embers rising in the background ---------- */
@@ -430,7 +445,7 @@ html {
 }
 .no-motion .glitch::before,
 .no-motion .glitch::after,
-.no-motion .ember-glow,
+.no-motion .ember-glow::before,
 .no-motion .rise,
 .no-motion .hero-letter,
 .no-motion .wipe,
