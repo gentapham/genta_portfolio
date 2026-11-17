@@ -3,9 +3,10 @@
 import { updateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { getAuthConfig, hashPassword, isValidSegment, verifyPassword, writeAccount } from './account';
 import {
-  ADMIN_PATH,
-  checkPassword,
+  adminBase,
+  checkCredentials,
   clearFailures,
   configProblem,
   createSession,
@@ -32,23 +33,24 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   if (isThrottled(ip)) {
     return { ok: false, message: 'Đã có quá nhiều lần đăng nhập sai. Vui lòng thử lại sau 10 phút.' };
   }
-  const problem = configProblem();
+  const config = await getAuthConfig();
+  const problem = configProblem(config);
   if (problem) return { ok: false, message: problem };
 
-  if (!checkPassword(String(formData.get('password') ?? ''))) {
+  if (!checkCredentials(config, String(formData.get('username') ?? ''), String(formData.get('password') ?? ''))) {
     recordFailure(ip);
     // slow down guessing; jitter hides any timing difference
     await new Promise((resolve) => setTimeout(resolve, 600 + Math.random() * 400));
-    return { ok: false, message: 'Mật khẩu không đúng.' };
+    return { ok: false, message: 'ID hoặc mật khẩu không đúng.' };
   }
   clearFailures(ip);
-  await createSession();
-  redirect(ADMIN_PATH);
+  await createSession(config);
+  redirect(await adminBase());
 }
 
 export async function logout(): Promise<void> {
   await destroySession();
-  redirect(`${ADMIN_PATH}/login`);
+  redirect(`${await adminBase()}/login`);
 }
 
 // ---------- form parsing ----------
@@ -171,7 +173,7 @@ export async function saveItem(
     return failure(error);
   }
   updateTag(CONTENT_TAG);
-  redirect(`${ADMIN_PATH}/${section.id}?saved=1`);
+  redirect(`${await adminBase()}/${section.id}?saved=1`);
 }
 
 export async function removeItem(sectionId: string, itemId: number): Promise<void> {
@@ -180,7 +182,7 @@ export async function removeItem(sectionId: string, itemId: number): Promise<voi
   if (!section || section.kind !== 'list') return;
   await deleteItem(section.id, itemId);
   updateTag(CONTENT_TAG);
-  redirect(`${ADMIN_PATH}/${section.id}?deleted=1`);
+  redirect(`${await adminBase()}/${section.id}?deleted=1`);
 }
 
 export async function reorderItem(sectionId: string, itemId: number, direction: 'up' | 'down'): Promise<void> {
@@ -189,5 +191,51 @@ export async function reorderItem(sectionId: string, itemId: number, direction: 
   if (!section || section.kind !== 'list') return;
   await moveItem(section.id, itemId, direction);
   updateTag(CONTENT_TAG);
-  redirect(`${ADMIN_PATH}/${section.id}`);
+  redirect(`${await adminBase()}/${section.id}`);
+}
+
+// ---------- account: login ID, password, admin URL ----------
+export async function saveAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const config = await getAuthConfig();
+
+  const currentPassword = String(formData.get('currentPassword') ?? '');
+  if (!verifyPassword(config, currentPassword)) {
+    await new Promise((resolve) => setTimeout(resolve, 600 + Math.random() * 400));
+    return { ok: false, message: 'Mật khẩu hiện tại không đúng.' };
+  }
+
+  const username = text(formData, 'username');
+  if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) {
+    return { ok: false, message: 'ID gồm 3 đến 32 ký tự: chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.' };
+  }
+
+  const segment = text(formData, 'segment').toLowerCase();
+  if (!isValidSegment(segment)) {
+    return {
+      ok: false,
+      message: 'Đường dẫn admin gồm 6 đến 40 ký tự: chữ thường không dấu, số và dấu gạch ngang, và không trùng với đường dẫn có sẵn của trang (en, media, login...).',
+    };
+  }
+
+  // passwords are not trimmed: spaces may be part of them
+  const newPassword = String(formData.get('newPassword') ?? '');
+  if (newPassword) {
+    if (newPassword.length < 10 || newPassword.length > 256) return { ok: false, message: 'Mật khẩu mới phải dài từ 10 ký tự trở lên.' };
+    if (newPassword !== String(formData.get('confirmPassword') ?? '')) return { ok: false, message: 'Hai lần nhập mật khẩu mới không khớp.' };
+  }
+
+  // keeping the password still stores it hashed, so it no longer depends on .env.local
+  const passwordHash = newPassword ? hashPassword(newPassword) : (config.passwordHash ?? hashPassword(currentPassword));
+  try {
+    await writeAccount({ username, passwordHash, segment });
+  } catch (error) {
+    console.error('[admin] account save failed:', error);
+    return { ok: false, message: 'Không lưu được. Kiểm tra lại kết nối database rồi thử lại.' };
+  }
+
+  // the signing key changed with the account, so issue a fresh session for this browser;
+  // every other session is now invalid
+  await createSession({ ...config, username, passwordHash, segment });
+  redirect(`/${segment}/account?saved=1`);
 }

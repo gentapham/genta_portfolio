@@ -48,14 +48,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
-      {
-        // admin must never be indexed or stored by shared caches
-        source: '/vaodaylamgi/:path*',
-        headers: [
-          { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
-          { key: 'Cache-Control', value: 'no-store' },
-        ],
-      },
     ];
   },
 };

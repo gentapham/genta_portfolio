@@ -4,12 +4,11 @@ import { notFound } from 'next/navigation';
 import { ConfirmSubmit, ContentForm, PendingButton } from '@/components/admin/client';
 import { PageHeader } from '@/components/admin/Shell';
 import { removeItem, reorderItem, saveSingle } from '@/lib/actions';
-import { requireAdmin } from '@/lib/auth';
-import { ADMIN_PATH } from '@/lib/auth-path';
+import { adminBase, assertAdminSegment, requireAdmin } from '@/lib/auth';
 import { readList, readSingle } from '@/lib/db';
 import { findSection, type ListSection } from '@/lib/model';
 
-type Params = Promise<{ section: string }>;
+type Params = Promise<{ admin: string; section: string }>;
 type Search = Promise<{ saved?: string; deleted?: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -27,9 +26,9 @@ function preview(value: unknown): string {
   return String(value);
 }
 
-async function ListView({ section, notice }: { section: ListSection; notice: string | null }) {
+async function ListView({ section, notice, adminPath }: { section: ListSection; notice: string | null; adminPath: string }) {
   const items = await readList<Record<string, unknown>>(section.id);
-  const base = `${ADMIN_PATH}/${section.id}`;
+  const base = `${adminPath}/${section.id}`;
 
   return (
     <>
@@ -95,14 +94,15 @@ async function ListView({ section, notice }: { section: ListSection; notice: str
 }
 
 export default async function SectionPage({ params, searchParams }: { params: Params; searchParams: Search }) {
+  const [{ admin, section: sectionId }, query] = await Promise.all([params, searchParams]);
+  await assertAdminSegment(admin);
   await requireAdmin();
-  const [{ section: sectionId }, query] = await Promise.all([params, searchParams]);
   const section = findSection(sectionId);
   if (!section) notFound();
 
   if (section.kind === 'list') {
     const notice = query.saved ? 'Đã lưu. Trang chính đã được cập nhật.' : query.deleted ? 'Đã xoá.' : null;
-    return <ListView section={section} notice={notice} />;
+    return <ListView section={section} notice={notice} adminPath={await adminBase()} />;
   }
 
   const values = (await readSingle<Record<string, unknown>>(section.id)) as Record<string, unknown>;

@@ -4,12 +4,11 @@ import { notFound } from 'next/navigation';
 import { ContentForm } from '@/components/admin/client';
 import { PageHeader } from '@/components/admin/Shell';
 import { saveItem } from '@/lib/actions';
-import { requireAdmin } from '@/lib/auth';
-import { ADMIN_PATH } from '@/lib/auth-path';
+import { adminBase, assertAdminSegment, requireAdmin } from '@/lib/auth';
 import { readItem } from '@/lib/db';
 import { findSection } from '@/lib/model';
 
-type Params = Promise<{ section: string; item: string }>;
+type Params = Promise<{ admin: string; section: string; item: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { section: sectionId, item } = await params;
@@ -19,8 +18,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function ItemPage({ params }: { params: Params }) {
+  const { admin, section: sectionId, item } = await params;
+  await assertAdminSegment(admin);
   await requireAdmin();
-  const { section: sectionId, item } = await params;
   const section = findSection(sectionId);
   if (!section || section.kind !== 'list') notFound();
 
@@ -31,7 +31,7 @@ export default async function ItemPage({ params }: { params: Params }) {
   const values = id ? await readItem<Record<string, unknown>>(section.id, id) : {};
   if (!values) notFound();
 
-  const listHref = `${ADMIN_PATH}/${section.id}`;
+  const listHref = `${await adminBase()}/${section.id}`;
   return (
     <>
       <PageHeader kicker={section.title} title={`${isNew ? 'Thêm' : 'Sửa'} ${section.itemName}`}>

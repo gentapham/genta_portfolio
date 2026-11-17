@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHeader } from '@/components/admin/Shell';
-import { requireAdmin } from '@/lib/auth';
-import { ADMIN_PATH } from '@/lib/auth-path';
+import { adminBase, assertAdminSegment, requireAdmin } from '@/lib/auth';
 import { resolveSiteUrl } from '@/lib/content';
 import { readList, readSingle } from '@/lib/db';
 import { SECTIONS, SECTION_GROUPS } from '@/lib/model';
@@ -10,8 +9,10 @@ import type { Seo } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Tổng quan' };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ params }: { params: Promise<{ admin: string }> }) {
+  await assertAdminSegment((await params).admin);
   await requireAdmin();
+  const base = await adminBase();
 
   const [seo, counts] = await Promise.all([
     readSingle<Seo>('seo'),
@@ -31,7 +32,7 @@ export default async function DashboardPage() {
         <p className="mb-8 border-l-2 border-warn bg-warn/10 px-4 py-3 text-sm">
           <strong className="text-warn">Chưa khai báo địa chỉ website.</strong> Ảnh chia sẻ trên Facebook / Zalo cần địa chỉ đầy đủ mới hiển thị. Hiện đang dùng{' '}
           <code className="font-mono">{siteUrl}</code>.{' '}
-          <Link href={`${ADMIN_PATH}/seo`} className="font-semibold text-accent underline">
+          <Link href={`${base}/seo`} className="font-semibold text-accent underline">
             Điền trong mục SEO & Chia sẻ
           </Link>
           .
@@ -46,7 +47,7 @@ export default async function DashboardPage() {
               {SECTIONS.filter((section) => section.group === group).map((section) => {
                 const count = countOf.get(section.id);
                 return (
-                  <Link key={section.id} href={`${ADMIN_PATH}/${section.id}`} className="hud-frame hud-lift group block">
+                  <Link key={section.id} href={`${base}/${section.id}`} className="hud-frame hud-lift group block">
                     <div className="hud-inner flex flex-col p-5">
                       <div className="flex items-start justify-between gap-3">
                         <h3 className="font-display text-lg font-semibold transition group-hover:text-accent">{section.title}</h3>

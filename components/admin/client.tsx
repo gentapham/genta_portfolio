@@ -206,16 +206,130 @@ export function ContentForm({
   );
 }
 
+/** Password input with a show / hide button. */
+function PasswordInput({ name, autoComplete, required, autoFocus }: { name: string; autoComplete: string; required?: boolean; autoFocus?: boolean }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        type={visible ? 'text' : 'password'}
+        name={name}
+        required={required}
+        autoFocus={autoFocus}
+        autoComplete={autoComplete}
+        className="field-input pr-12"
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        aria-pressed={visible}
+        className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center text-muted transition hover:text-accent"
+      >
+        <svg className="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+          <circle cx="12" cy="12" r="3" />
+          {visible && <path d="M4 4l16 16" />}
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+function WideSubmit({ label, pendingLabel }: { label: string; pendingLabel: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" className="btn-primary min-h-12 w-full justify-center" disabled={pending}>
+      {pending ? pendingLabel : label}
+    </button>
+  );
+}
+
 export function LoginForm({ action }: { action: Action }) {
   const [state, formAction] = useActionState(action, INITIAL);
   return (
     <form action={formAction} className="grid gap-5">
       <label className="grid gap-2">
-        <span className="field-label">Mật khẩu</span>
-        <input type="password" name="password" required autoFocus autoComplete="current-password" className="field-input" />
+        <span className="field-label">ID</span>
+        <input type="text" name="username" required autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} className="field-input" />
       </label>
+      <div className="grid gap-2">
+        <span className="field-label">Mật khẩu</span>
+        <PasswordInput name="password" autoComplete="current-password" required />
+      </div>
       <Notice state={state} />
-      <SubmitButton label="Đăng nhập" />
+      <WideSubmit label="Đăng nhập" pendingLabel="Đang kiểm tra…" />
+    </form>
+  );
+}
+
+export function AccountForm({ action, username, segment, siteUrl }: { action: Action; username: string; segment: string; siteUrl: string }) {
+  const [state, formAction] = useActionState(action, INITIAL);
+  const [slug, setSlug] = useState(segment);
+
+  return (
+    <form action={formAction} className="hud-frame">
+      <div className="hud-inner px-5 pb-6 sm:px-7">
+        <div className="grid gap-2 border-b border-dashed border-line py-5">
+          <label htmlFor="acc-username" className="field-label">
+            ID đăng nhập
+          </label>
+          <input id="acc-username" name="username" defaultValue={username} required autoComplete="username" autoCapitalize="none" spellCheck={false} className="field-input max-w-md" />
+          <p className="text-xs text-muted">3 đến 32 ký tự: chữ không dấu, số, dấu chấm, gạch dưới, gạch ngang.</p>
+        </div>
+
+        <div className="grid gap-2 border-b border-dashed border-line py-5">
+          <label htmlFor="acc-segment" className="field-label">
+            Đường dẫn trang admin
+          </label>
+          <div className="flex max-w-xl items-stretch">
+            <span className="flex items-center border border-r-0 border-line bg-surface-2 px-3 font-mono text-sm text-muted">{siteUrl}/</span>
+            <input
+              id="acc-segment"
+              name="segment"
+              value={slug}
+              onChange={(event) => setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+              required
+              autoComplete="off"
+              spellCheck={false}
+              className="field-input min-w-0 font-mono"
+            />
+          </div>
+          <p className="text-xs text-muted">
+            6 đến 40 ký tự: chữ thường không dấu, số, dấu gạch ngang. Sau khi lưu, địa chỉ cũ sẽ báo không tìm thấy trang, nên hãy lưu lại địa chỉ mới.
+          </p>
+        </div>
+
+        <div className="grid gap-4 border-b border-dashed border-line py-5">
+          <p className="field-label">Đổi mật khẩu</p>
+          <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+            <div className="grid gap-1">
+              <span className="font-display text-[10px] font-semibold tracking-widest text-muted/80 uppercase">Mật khẩu mới</span>
+              <PasswordInput name="newPassword" autoComplete="new-password" />
+            </div>
+            <div className="grid gap-1">
+              <span className="font-display text-[10px] font-semibold tracking-widest text-muted/80 uppercase">Nhập lại mật khẩu mới</span>
+              <PasswordInput name="confirmPassword" autoComplete="new-password" />
+            </div>
+          </div>
+          <p className="text-xs text-muted">Ít nhất 10 ký tự. Bỏ trống cả hai ô nếu không đổi mật khẩu. Đổi mật khẩu sẽ đăng xuất mọi thiết bị khác.</p>
+        </div>
+
+        <div className="grid gap-2 py-5">
+          <span className="field-label">
+            Mật khẩu hiện tại<span className="ml-1 text-warn">*</span>
+          </span>
+          <div className="max-w-md">
+            <PasswordInput name="currentPassword" autoComplete="current-password" required />
+          </div>
+          <p className="text-xs text-muted">Cần nhập để xác nhận mọi thay đổi ở trang này.</p>
+        </div>
+
+        <Notice state={state} />
+        <div className="mt-5">
+          <SubmitButton label="Lưu thay đổi" />
+        </div>
+      </div>
     </form>
   );
 }

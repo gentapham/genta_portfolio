@@ -1,11 +1,10 @@
 // Admin session: a signed, expiring token in an httpOnly cookie.
-// Credentials come from the environment (ADMIN_PASSWORD, SESSION_SECRET).
+// The account (ID, password, admin URL) comes from lib/account.ts.
 import { createHmac, createHash, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
-import { ADMIN_PATH } from './auth-path';
+import { notFound, redirect } from 'next/navigation';
+import { getAuthConfig, verifyPassword, type AuthConfig } from './account';
 
-export { ADMIN_PATH };
 const COOKIE = 'genta_admin';
 const MAX_AGE = 60 * 60 * 24; // 1 day
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -14,28 +13,27 @@ const IS_PROD = process.env.NODE_ENV === 'production';
  * Returns a human-readable problem if the credentials are missing or too weak
  * to be safe, otherwise null. Login is refused while a problem exists.
  */
-export function configProblem(): string | null {
+export function configProblem(config: AuthConfig): string | null {
   const secret = process.env.SESSION_SECRET ?? '';
-  const password = process.env.ADMIN_PASSWORD ?? '';
-  if (!password) return 'Chưa cấu hình ADMIN_PASSWORD trong file .env.local.';
   if (secret.length < 32) return 'SESSION_SECRET phải dài ít nhất 32 ký tự (xem .env.example).';
+  if (!config.username) return 'Chưa cấu hình ADMIN_USERNAME trong file .env.local.';
+  if (config.passwordHash) return null;
+  const password = config.envPassword;
+  if (!password) return 'Chưa cấu hình ADMIN_PASSWORD trong file .env.local.';
   if (IS_PROD && password.length < 10) return 'ADMIN_PASSWORD phải dài ít nhất 10 ký tự.';
   if (IS_PROD && /^(change-me|admin|password|123456)/i.test(password)) return 'ADMIN_PASSWORD đang là giá trị mặc định, hãy đổi mật khẩu khác.';
   return null;
 }
 
 /**
- * Signing key = secret + current password, so changing the password (or the
- * secret) immediately invalidates every session issued before.
+ * Signing key = secret + current ID + current password, so changing any of
+ * them immediately invalidates every session issued before.
  */
-function signingKey(): Buffer {
-  return createHash('sha256')
-    .update(`${process.env.SESSION_SECRET ?? ''}\n${process.env.ADMIN_PASSWORD ?? ''}`)
+function sign(config: AuthConfig, payload: string): string {
+  const key = createHash('sha256')
+    .update([process.env.SESSION_SECRET ?? '', config.username, config.passwordHash ?? config.envPassword].join('\n'))
     .digest();
-}
-
-function sign(payload: string): string {
-  return createHmac('sha256', signingKey()).update(payload).digest('base64url');
+  return createHmac('sha256', key).update(payload).digest('base64url');
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -45,16 +43,20 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(ha, hb);
 }
 
-export function checkPassword(input: string): boolean {
-  const expected = process.env.ADMIN_PASSWORD;
-  if (!expected || input.length > 256) return false;
-  return safeEqual(input, expected);
+export function checkCredentials(config: AuthConfig, username: string, password: string): boolean {
+  if (!config.username || username.length > 128) return false;
+  // evaluate both so the response time does not reveal which one was wrong
+  const userOk = safeEqual(username.trim().toLowerCase(), config.username.trim().toLowerCase());
+  const passwordOk = verifyPassword(config, password);
+  return userOk && passwordOk;
 }
 
-export async function createSession(): Promise<void> {
+/** Pass `config` explicitly right after changing the account, so the cookie is signed with the new values. */
+export async function createSession(config?: AuthConfig): Promise<void> {
+  const cfg = config ?? (await getAuthConfig());
   const payload = String(Date.now() + MAX_AGE * 1000);
   const store = await cookies();
-  store.set(COOKIE, `${payload}.${sign(payload)}`, {
+  store.set(COOKIE, `${payload}.${sign(cfg, payload)}`, {
     httpOnly: true, // not readable from JavaScript
     sameSite: 'strict', // never sent on requests coming from other sites
     secure: IS_PROD && process.env.COOKIE_INSECURE !== '1',
@@ -68,19 +70,34 @@ export async function destroySession(): Promise<void> {
 }
 
 export async function isAdmin(): Promise<boolean> {
-  if (configProblem()) return false;
+  const config = await getAuthConfig();
+  if (configProblem(config)) return false;
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token || token.length > 200) return false;
   const [payload, signature, extra] = token.split('.');
   if (!payload || !signature || extra !== undefined) return false;
   if (!/^\d{13,14}$/.test(payload)) return false;
-  if (!safeEqual(signature, sign(payload))) return false;
+  if (!safeEqual(signature, sign(config, payload))) return false;
   return Number(payload) > Date.now();
+}
+
+/** Current admin base path, e.g. "/vaodaylamgi". */
+export async function adminBase(): Promise<string> {
+  return `/${(await getAuthConfig()).segment}`;
+}
+
+/**
+ * The admin lives under a dynamic first segment. Anything that is not the
+ * configured segment must look like an ordinary missing page, and this has to
+ * run BEFORE any auth redirect so unknown URLs never reveal the login page.
+ */
+export async function assertAdminSegment(segment: string): Promise<void> {
+  if (segment !== (await getAuthConfig()).segment) notFound();
 }
 
 /** Use at the top of every admin page and server action. */
 export async function requireAdmin(): Promise<void> {
-  if (!(await isAdmin())) redirect(`${ADMIN_PATH}/login`);
+  if (!(await isAdmin())) redirect(`${await adminBase()}/login`);
 }
 
 // ---------- login throttling (per process) ----------

@@ -1,51 +1,54 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { logout } from '@/lib/actions';
-import { ADMIN_PATH } from '@/lib/auth-path';
 import { SECTIONS, SECTION_GROUPS } from '@/lib/model';
 import { NavLink } from './client';
 
-function Brand() {
+function Brand({ base }: { base: string }) {
   return (
-    <Link href={ADMIN_PATH} className="flex items-center gap-3 font-display text-lg font-bold tracking-[0.2em] uppercase">
+    <Link href={base} className="flex items-center gap-3 font-display text-base font-bold tracking-[0.2em] uppercase">
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo */}
       <img src="/logo.png" alt="" width={32} height={32} className="size-8" />
       <span>
-        Genta <span className="text-accent">Admin</span>
+        Control <span className="text-accent">Panel</span>
       </span>
     </Link>
   );
 }
 
-function Nav() {
+function Nav({ base }: { base: string }) {
   return (
     <nav className="grid gap-6">
-      <NavLink href={ADMIN_PATH} exact>
+      <NavLink href={base} exact>
         Tổng quan
       </NavLink>
       {SECTION_GROUPS.map((group) => (
         <div key={group}>
           <p className="mb-1 px-3 font-display text-[11px] font-semibold tracking-[0.25em] text-muted/70 uppercase">{group}</p>
           {SECTIONS.filter((section) => section.group === group).map((section) => (
-            <NavLink key={section.id} href={`${ADMIN_PATH}/${section.id}`}>
+            <NavLink key={section.id} href={`${base}/${section.id}`}>
               {section.title}
             </NavLink>
           ))}
         </div>
       ))}
+      <div>
+        <p className="mb-1 px-3 font-display text-[11px] font-semibold tracking-[0.25em] text-muted/70 uppercase">Bảo mật</p>
+        <NavLink href={`${base}/account`}>Tài khoản & Đường dẫn</NavLink>
+      </div>
     </nav>
   );
 }
 
-export function AdminShell({ children }: { children: ReactNode }) {
+export function AdminShell({ base, children }: { base: string; children: ReactNode }) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[17rem_1fr]">
       {/* sidebar (desktop) */}
       <aside className="hidden border-r border-line bg-surface/60 lg:block">
         <div className="sticky top-0 flex h-screen flex-col gap-8 overflow-y-auto p-6">
-          <Brand />
+          <Brand base={base} />
           <div className="flex-1">
-            <Nav />
+            <Nav base={base} />
           </div>
           <div className="grid gap-2">
             <a href="/" target="_blank" rel="noopener" className="btn-small">
@@ -64,7 +67,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {/* top bar (mobile) */}
         <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md lg:hidden">
           <div className="flex h-14 items-center justify-between px-4">
-            <Brand />
+            <Brand base={base} />
             <form action={logout}>
               <button type="submit" className="btn-small">
                 Thoát
@@ -74,7 +77,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <details className="border-t border-line">
             <summary className="cursor-pointer px-4 py-2.5 font-display text-xs font-semibold tracking-widest text-muted uppercase">Danh mục</summary>
             <div className="max-h-[60vh] overflow-y-auto px-2 pb-4">
-              <Nav />
+              <Nav base={base} />
             </div>
           </details>
         </header>

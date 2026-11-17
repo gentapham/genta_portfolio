@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { RootShell } from '@/components/RootShell';
 
 export const metadata: Metadata = {
-  title: { default: 'Genta Admin', template: '%s · Genta Admin' },
+  title: { default: 'Control Panel', template: '%s · Control Panel' },
   robots: { index: false, follow: false },
   icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }] },
 };

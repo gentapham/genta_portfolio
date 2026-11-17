@@ -13,7 +13,7 @@ Yêu cầu: Node.js 20 trở lên và MySQL (ví dụ Laragon).
 
 ```bash
 npm install
-cp .env.example .env.local   # rồi điền ADMIN_PASSWORD và SESSION_SECRET
+cp .env.example .env.local   # rồi điền ADMIN_USERNAME, ADMIN_PASSWORD và SESSION_SECRET
 npm run dev                  # http://localhost:3000
 ```
 
@@ -28,9 +28,11 @@ npm start
 
 ## Trang quản trị
 
-- Địa chỉ: `/vaodaylamgi`
-- Mật khẩu: giá trị `ADMIN_PASSWORD` trong `.env.local`
-- Sai mật khẩu 5 lần sẽ bị khoá 10 phút.
+- Địa chỉ ban đầu: `/vaodaylamgi`
+- ID và mật khẩu ban đầu: `ADMIN_USERNAME` và `ADMIN_PASSWORD` trong `.env.local`
+- Nhập sai 5 lần sẽ bị khoá 10 phút.
+- Trong mục **Tài khoản & Đường dẫn** có thể đổi ID, mật khẩu và địa chỉ trang admin. Sau khi đổi, các giá trị này được lưu trong database (mật khẩu ở dạng mã băm scrypt) và giá trị trong `.env.local` không còn được dùng.
+- Quên mật khẩu hoặc địa chỉ admin: xoá dòng `admin` trong bảng `settings` (`DELETE FROM settings WHERE name = 'admin';`), trang sẽ quay về giá trị trong `.env.local` và địa chỉ `/vaodaylamgi`.
 
 Trong trang quản trị có thể thêm, sửa, xoá và sắp xếp: thông tin chính, bảng thông tin, giới thiệu, đặc điểm, kinh nghiệm, kỹ năng, học vấn, game, sở thích, dịch vụ đề xuất, liên hệ, SEO và toàn bộ chữ trên giao diện. Mỗi nội dung đều có hai phiên bản Việt / Anh.
 
@@ -58,7 +60,7 @@ Kiểm tra sau khi triển khai:
 app/
   (vi)/            trang tiếng Việt  (/)
   (en)/en/         trang tiếng Anh   (/en)
-  (admin)/vaodaylamgi/   trang quản trị
+  (admin)/[admin]/ trang quản trị (đường dẫn cấu hình được)
   media/[name]/    phục vụ ảnh đã tải lên
   sitemap.ts, robots.ts, manifest.ts
 components/
@@ -71,6 +73,7 @@ lib/
   content.ts       đọc nội dung có cache cho trang chính
   actions.ts       xử lý lưu / xoá / sắp xếp / đăng nhập
   auth.ts          phiên đăng nhập
+  account.ts       ID, mật khẩu và đường dẫn trang quản trị
   media.ts         xử lý ảnh tải lên
   seo.ts           thẻ meta
 uploads/           ảnh tải lên từ trang quản trị (không đưa lên git, trừ ảnh seed-*)
@@ -81,7 +84,7 @@ Muốn thêm một trường mới cho một mục: khai báo trong `lib/model.t
 ## Triển khai lên VPS (genta.click)
 
 1. Tạo một database và một người dùng MySQL riêng cho trang (không dùng `root`), điền vào `.env.local` trên máy chủ.
-2. Đặt `ADMIN_PASSWORD` (ít nhất 10 ký tự) và `SESSION_SECRET` (ít nhất 32 ký tự) mới. Không dùng lại giá trị trên máy cá nhân.
+2. Đặt `ADMIN_USERNAME`, `ADMIN_PASSWORD` (ít nhất 10 ký tự) và `SESSION_SECRET` (ít nhất 32 ký tự) mới. Không dùng lại giá trị trên máy cá nhân.
 3. Build và chạy bằng PM2:
 
    ```bash
@@ -114,9 +117,9 @@ Muốn thêm một trường mới cho một mục: khai báo trong `lib/model.t
 ## Bảo mật
 
 - Trang quản trị: mật khẩu so sánh an toàn theo thời gian, khoá 10 phút sau 5 lần sai theo IP và sau 30 lần sai trên toàn hệ thống, mỗi lần sai bị làm chậm.
-- Phiên đăng nhập: cookie `HttpOnly`, `SameSite=Strict`, `Secure` (trên production), hết hạn sau 1 ngày. Đổi `ADMIN_PASSWORD` hoặc `SESSION_SECRET` sẽ đăng xuất mọi phiên cũ.
+- Phiên đăng nhập: cookie `HttpOnly`, `SameSite=Strict`, `Secure` (trên production), hết hạn sau 1 ngày. Đổi ID, mật khẩu hoặc `SESSION_SECRET` sẽ đăng xuất mọi phiên cũ.
 - Mọi thao tác ghi dữ liệu đều kiểm tra phiên ở phía máy chủ. Truy vấn SQL dùng tham số.
 - Ảnh tải lên được giải mã và mã hoá lại bằng sharp (loại bỏ mã ẩn và dữ liệu EXIF), giới hạn 10MB và 50 megapixel.
 - Header: Content-Security-Policy, HSTS, chống nhúng trang (frame-ancestors), `nosniff`, Permissions-Policy.
-- Đường dẫn trang quản trị không xuất hiện trong `robots.txt` hay `sitemap.xml`.
+- Đường dẫn trang quản trị không xuất hiện trong `robots.txt` hay `sitemap.xml`, đổi được trong trang quản trị; mọi địa chỉ khác chỉ hiện trang không tìm thấy.
 - Không đưa `.env.local` lên git. Nếu lộ mật khẩu, đổi cả `ADMIN_PASSWORD` lẫn `SESSION_SECRET`.
