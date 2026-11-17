@@ -59,7 +59,69 @@ async function createPool(): Promise<Pool> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
   await seed(pool);
+  await migrate(pool);
   return pool;
+}
+
+// ---------- data migrations ----------
+// Stored content overrides the defaults in code, so changing a default does
+// not reach a database that was seeded earlier. Each migration below runs once
+// per database and only touches values that still equal the old default, so
+// anything edited in the admin is left alone.
+type Json = Record<string, unknown>;
+
+async function editSetting(pool: Pool, name: string, change: (value: Json) => boolean): Promise<void> {
+  const [rows] = await pool.query<RowDataPacket[]>('SELECT value FROM settings WHERE name = ?', [name]);
+  if (rows.length === 0) return;
+  const value = parse<Json>(rows[0].value as string, {});
+  if (change(value)) await pool.query('UPDATE settings SET value = ? WHERE name = ?', [JSON.stringify(value), name]);
+}
+
+const MIGRATIONS: ((pool: Pool) => Promise<void>)[] = [
+  // 1: card label "Class" -> "Role", "·" -> "&" in the role text, dd/mm/yyyy birth date in English
+  async (pool) => {
+    await editSetting(pool, 'ui', (ui) => {
+      const label = ui['card.class'] as { vi?: string; en?: string } | undefined;
+      if (label?.vi !== 'Class' || label?.en !== 'Class') return false;
+      ui['card.class'] = { vi: 'Role', en: 'Role' };
+      return true;
+    });
+    await editSetting(pool, 'profile', (profile) => {
+      const old: Record<string, { vi: string; en: string }> = {
+        role: { vi: 'Web Developer · Vận hành Game', en: 'Web Developer · Game Operations' },
+        roleShort: { vi: 'Web Dev · Game Ops', en: 'Web Dev · Game Ops' },
+      };
+      let changed = false;
+      for (const [key, before] of Object.entries(old)) {
+        const current = profile[key] as { vi?: string; en?: string } | undefined;
+        if (current?.vi === before.vi && current?.en === before.en) {
+          profile[key] = { vi: before.vi.replace(' · ', ' & '), en: before.en.replace(' · ', ' & ') };
+          changed = true;
+        }
+      }
+      return changed;
+    });
+    const [rows] = await pool.query<RowDataPacket[]>("SELECT id, data FROM items WHERE collection = 'info'");
+    for (const row of rows) {
+      const data = parse<{ value?: { vi?: string; en?: string } }>(row.data as string, {});
+      if (data.value?.en === 'October 20, 1998') {
+        data.value.en = '20/10/1998';
+        await pool.query('UPDATE items SET data = ? WHERE id = ?', [JSON.stringify(data), row.id]);
+      }
+    }
+  },
+];
+
+async function migrate(pool: Pool): Promise<void> {
+  const [rows] = await pool.query<RowDataPacket[]>("SELECT value FROM settings WHERE name = '_schema'");
+  const done = rows.length > 0 ? Number(parse<number>(rows[0].value as string, 0)) : 0;
+  for (let version = done; version < MIGRATIONS.length; version++) {
+    await MIGRATIONS[version](pool);
+    await pool.query(
+      "INSERT INTO settings (name, value) VALUES ('_schema', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)",
+      [JSON.stringify(version + 1)],
+    );
+  }
 }
 
 async function seed(pool: Pool): Promise<void> {
