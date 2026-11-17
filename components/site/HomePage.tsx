@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getSiteContent, makeT, pick, resolveSiteUrl } from '@/lib/content';
 import { getLevelInfo, getToday } from '@/lib/level';
 import type { Lang, SiteContent } from '@/lib/types';
-import { AvatarImage, CopyButton, CountUp, CursorFx, Effects, MotionToggle, ThemeToggle, Tilt } from './client';
+import { AvatarImage, CopyButton, CountUp, CursorFx, Effects, MotionToggle, SoundFx, SoundToggle, ThemeToggle, Tilt } from './client';
 import { Icon, type IconName } from './icons';
 
 type T = (key: string) => string;
@@ -46,7 +46,7 @@ function Header({ lang, t, nickname }: { lang: Lang; t: T; nickname: string }) {
           ))}
         </nav>
 
-        {/* one quiet toolbar: language | effects | theme */}
+        {/* one quiet toolbar: language | sound | effects | theme */}
         <div className="flex items-center divide-x divide-line border border-line">
           <div role="group" aria-label={t('a11y.lang')} className="flex items-center px-1 font-display text-xs font-semibold">
             <Link href="/" hrefLang="vi" aria-current={lang === 'vi' ? 'true' : undefined} className={langClass(lang === 'vi')}>
@@ -57,6 +57,7 @@ function Header({ lang, t, nickname }: { lang: Lang; t: T; nickname: string }) {
               EN
             </Link>
           </div>
+          <SoundToggle label={t('a11y.sound')} />
           <MotionToggle label={t('a11y.motion')} />
           <ThemeToggle label={t('a11y.theme')} />
         </div>
@@ -588,6 +589,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
       <JsonLd c={c} lang={lang} />
       <Effects />
       <CursorFx />
+      <SoundFx />
     </div>
   );
 }

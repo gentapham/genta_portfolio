@@ -507,3 +507,14 @@ html {
     scrollbar-width: thin;
   }
 }
+
+/* mute button: waves while sound is on, a cross while it is off */
+.sound-off-mark {
+  display: none;
+}
+.sound-off .sound-off-mark {
+  display: inline;
+}
+.sound-off .sound-on-mark {
+  display: none;
+}

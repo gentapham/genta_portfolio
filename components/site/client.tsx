@@ -84,6 +84,7 @@ export function MotionToggle({ label }: { label: string }) {
     <button
       type="button"
       onClick={toggle}
+      data-sfx="toggle"
       aria-label={label}
       title={label}
       className="inline-flex size-9 cursor-pointer items-center justify-center text-muted transition hover:bg-accent/10 hover:text-accent"
@@ -117,6 +118,7 @@ export function ThemeToggle({ label }: { label: string }) {
     <button
       type="button"
       onClick={toggle}
+      data-sfx="toggle"
       aria-label={label}
       title={label}
       className="inline-flex size-9 cursor-pointer items-center justify-center text-muted transition hover:bg-accent/10 hover:text-accent"
@@ -171,7 +173,7 @@ export function CopyButton({ value, label, copiedLabel }: { value: string; label
   };
 
   return (
-    <button type="button" className="btn-ghost" onClick={onClick} aria-live="polite">
+    <button type="button" className="btn-ghost" onClick={onClick} data-sfx="success" aria-live="polite">
       {copied ? copiedLabel : label}
     </button>
   );
@@ -355,4 +357,204 @@ export function CursorFx() {
   }, []);
 
   return <div ref={ringRef} className="cursor-ring" aria-hidden="true" />;
+}
+
+// ---------------------------------------------------------------------------
+// Sound: background music + synthesized UI sounds, muted with one button.
+// ---------------------------------------------------------------------------
+const MUSIC_SRC = '/audio/background.mp3';
+const MUSIC_VOLUME = 0.22;
+const MUSIC_POSITION_KEY = 'genta.musicTime';
+
+function soundOff(): boolean {
+  return document.documentElement.classList.contains('sound-off');
+}
+
+let audioContext: AudioContext | null = null;
+
+/** Lazily created; browsers only allow audio after the visitor has interacted with the page. */
+function getAudioContext(): AudioContext | null {
+  if (soundOff() || !navigator.userActivation?.hasBeenActive) return null;
+  try {
+    audioContext ??= new AudioContext();
+    if (audioContext.state === 'suspended') void audioContext.resume();
+    return audioContext;
+  } catch {
+    return null;
+  }
+}
+
+/** One short synthesized tone that glides from `from` to `to` Hz. */
+function tone(from: number, to: number, duration: number, volume: number, type: OscillatorType = 'triangle', delay = 0): void {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const start = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, start);
+  osc.frequency.exponentialRampToValueAtTime(to, start + duration);
+  // quick attack and exponential decay, so the tone never clicks or pops
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + duration + 0.02);
+}
+
+const sfx = {
+  click: () => tone(720, 360, 0.07, 0.09),
+  hover: () => tone(1500, 1250, 0.03, 0.022, 'sine'),
+  toggle: () => {
+    tone(520, 780, 0.08, 0.07, 'sine');
+  },
+  success: () => {
+    tone(880, 880, 0.09, 0.07, 'sine');
+    tone(1320, 1320, 0.14, 0.07, 'sine', 0.08);
+  },
+};
+
+/**
+ * Mounted once on the public page. Starts the music on the visitor's first
+ * click or key press (browsers forbid sound before that) and plays the UI sounds.
+ */
+export function SoundFx() {
+  useEffect(() => {
+    let music: HTMLAudioElement | null = null;
+    let fade = 0;
+
+    const fadeTo = (target: number, then?: () => void) => {
+      cancelAnimationFrame(fade);
+      const step = () => {
+        if (!music) return;
+        const next = music.volume + Math.sign(target - music.volume) * 0.012;
+        if (Math.abs(target - next) < 0.013) {
+          music.volume = target;
+          then?.();
+          return;
+        }
+        music.volume = Math.min(1, Math.max(0, next));
+        fade = requestAnimationFrame(step);
+      };
+      fade = requestAnimationFrame(step);
+    };
+
+    const playMusic = () => {
+      if (soundOff() || document.hidden) return;
+      if (!music) {
+        music = new Audio(MUSIC_SRC);
+        music.loop = true;
+        music.preload = 'auto';
+        music.volume = 0;
+        // carry on from where the previous page left off (e.g. after switching language)
+        try {
+          const saved = Number(sessionStorage.getItem(MUSIC_POSITION_KEY));
+          if (saved > 0) music.currentTime = saved;
+        } catch {
+          /* ignore */
+        }
+      }
+      if (!music.paused) return;
+      music
+        .play()
+        .then(() => fadeTo(MUSIC_VOLUME))
+        .catch(() => {
+          /* not allowed yet; the next interaction tries again */
+        });
+    };
+
+    const pauseMusic = () => {
+      if (!music || music.paused) return;
+      fadeTo(0, () => music?.pause());
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      playMusic();
+      const target = (event.target as HTMLElement).closest?.<HTMLElement>(INTERACTIVE);
+      if (!target) return;
+      const kind = target.dataset.sfx;
+      if (kind === 'none') return;
+      if (kind === 'success') sfx.success();
+      else if (kind === 'toggle') sfx.toggle();
+      else sfx.click();
+    };
+
+    let lastHover: Element | null = null;
+    const onPointerOver = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
+      const target = (event.target as HTMLElement).closest?.('a, button, [role="button"]') ?? null;
+      if (target === lastHover) return;
+      lastHover = target;
+      if (target) sfx.hover();
+    };
+
+    const onKeyDown = () => playMusic();
+    const onSoundChange = () => (soundOff() ? pauseMusic() : playMusic());
+    const onVisibility = () => (document.hidden ? pauseMusic() : playMusic());
+    const onPageHide = () => {
+      try {
+        if (music) sessionStorage.setItem(MUSIC_POSITION_KEY, String(music.currentTime));
+      } catch {
+        /* ignore */
+      }
+    };
+
+    document.addEventListener('pointerdown', onPointerDown, { passive: true });
+    document.addEventListener('pointerover', onPointerOver, { passive: true });
+    document.addEventListener('keydown', onKeyDown);
+    // on touch screens pointerdown does not count as a user gesture yet, click does
+    document.addEventListener('click', playMusic);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('genta:sound', onSoundChange);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      cancelAnimationFrame(fade);
+      onPageHide();
+      music?.pause();
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('pointerover', onPointerOver);
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('click', playMusic);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('genta:sound', onSoundChange);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, []);
+
+  return null;
+}
+
+export function SoundToggle({ label }: { label: string }) {
+  const toggle = () => {
+    const off = document.documentElement.classList.toggle('sound-off');
+    try {
+      localStorage.setItem('genta.sound', off ? 'off' : 'on');
+    } catch {
+      /* storage may be blocked; the toggle still works for this visit */
+    }
+    window.dispatchEvent(new Event('genta:sound'));
+    if (!off) sfx.toggle();
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      data-sfx="none"
+      aria-label={label}
+      title={label}
+      className="inline-flex size-9 cursor-pointer items-center justify-center text-muted transition hover:bg-accent/10 hover:text-accent"
+    >
+      <svg className="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+        {/* waves while sound is on, a cross while it is muted */}
+        <g className="sound-on-mark">
+          <path d="M15.5 9.2a4 4 0 0 1 0 5.6" />
+          <path d="M18.2 6.5a8 8 0 0 1 0 11" />
+        </g>
+        <path className="sound-off-mark" d="M16 9.5l5 5M21 9.5l-5 5" />
+      </svg>
+    </button>
+  );
 }
