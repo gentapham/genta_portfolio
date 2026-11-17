@@ -244,6 +244,72 @@ html {
   94% { transform: translate(-3px, -1px); opacity: 0.9; }
 }
 
+/* ---------- hero intro (plays once on load) ---------- */
+/* Each letter of the nickname drops in, then a band of light sweeps across. */
+.hero-letter {
+  display: inline-block;
+  color: transparent;
+  background-image:
+    linear-gradient(110deg, transparent 42%, rgb(255 255 255 / 0.9) 50%, transparent 58%),
+    linear-gradient(to bottom, var(--accent-2), var(--accent));
+  background-size: 300% 100%, 100% 100%;
+  background-position: 150% 0, 0 0; /* light band parked off to the left */
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation:
+    letter-in 0.75s cubic-bezier(0.2, 0.9, 0.3, 1.25) both,
+    letter-shine 5.5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 80ms + 150ms), calc(var(--i) * 90ms + 1.5s);
+}
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) scale(1.5);
+    filter: blur(8px) brightness(2.2);
+  }
+}
+@keyframes letter-shine {
+  0%, 72% { background-position: 150% 0, 0 0; }
+  100% { background-position: -50% 0, 0 0; }
+}
+
+/* role line is revealed left to right */
+.wipe {
+  animation: wipe 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.75s both;
+}
+@keyframes wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* scanner line passing over the portrait */
+.scanline {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 26%;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--accent-2) 40%, transparent) 88%, rgb(255 255 255 / 0.95));
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: scan 1.7s ease-in-out 0.8s both;
+}
+@keyframes scan {
+  0% { transform: translateY(-100%); opacity: 0; }
+  15%, 85% { opacity: 0.9; }
+  100% { transform: translateY(385%); opacity: 0; }
+}
+
+/* XP bar fills up */
+.xp-fill {
+  transform-origin: left;
+  animation: xp-fill 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.9s both;
+}
+@keyframes xp-fill {
+  from { transform: scaleX(0); }
+}
+
 /* ---------- player card: 3D tilt + ember glow ---------- */
 .tilt {
   transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
@@ -287,6 +353,58 @@ html {
   100% { transform: translate(40px, -85vh) scale(0.3); opacity: 0; }
 }
 
+/* ---------- custom cursor (public site, mouse only) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  /* ember-coloured arrow; these rules are unlayered so they win over Tailwind's cursor utilities */
+  .site-cursor {
+    cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'28'%20height%3D'28'%20viewBox%3D'0%200%2028%2028'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23fbbf24'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23ff7a1a'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D'M4%202.5v20l5.4-4.9%203.9%208.7%203.6-1.6-3.9-8.6h7.6z'%20fill%3D'url(%23g)'%20stroke%3D'%231c120b'%20stroke-width%3D'1.6'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 4 3, auto;
+  }
+  .site-cursor :is(a, button, [role="button"], summary, label) {
+    cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'28'%20height%3D'28'%20viewBox%3D'0%200%2028%2028'%3E%3Cdefs%3E%3ClinearGradient%20id%3D'g'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23fff7e0'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23fbbf24'%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D'M4%202.5v20l5.4-4.9%203.9%208.7%203.6-1.6-3.9-8.6h7.6z'%20fill%3D'url(%23g)'%20stroke%3D'%231c120b'%20stroke-width%3D'1.6'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") 4 3, pointer;
+  }
+}
+
+/* glowing ring that trails the pointer; positioned by <CursorFx /> */
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--accent);
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    0 0 16px color-mix(in oklab, var(--accent) 55%, transparent),
+    inset 0 0 10px color-mix(in oklab, var(--accent-2) 35%, transparent);
+  transition:
+    opacity 0.25s ease,
+    width 0.25s ease,
+    height 0.25s ease,
+    background-color 0.25s ease;
+  will-change: transform;
+}
+.cursor-ring.is-on {
+  opacity: 0.85;
+}
+.cursor-ring.is-hot {
+  width: 56px;
+  height: 56px;
+  background-color: color-mix(in oklab, var(--accent) 14%, transparent);
+}
+.cursor-spark {
+  position: fixed;
+  z-index: 60;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: var(--accent-2);
+  box-shadow: 0 0 10px 2px var(--accent);
+}
+
 /* ---------- reading progress bar (pure CSS, scroll-driven) ---------- */
 .scroll-progress {
   transform: scaleX(0);
@@ -302,27 +420,75 @@ html {
   to { transform: scaleX(1); }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* ---------- "effects off" mode ----------
+   Toggled by the visitor with the button in the header (html.no-motion).
+   The OS "reduce motion" flag is deliberately not used as the default: on
+   Windows it is set whenever system animations are disabled for performance,
+   which would silently hide every effect from many visitors. */
+.no-motion {
+  scroll-behavior: auto;
+}
+.no-motion .glitch::before,
+.no-motion .glitch::after,
+.no-motion .ember-glow,
+.no-motion .rise,
+.no-motion .hero-letter,
+.no-motion .wipe,
+.no-motion .xp-fill,
+.no-motion .skeleton::after {
+  animation: none;
+}
+.no-motion .ember,
+.no-motion .scanline,
+.no-motion .cursor-ring,
+.no-motion .cursor-spark,
+.no-motion .ping-dot {
+  display: none;
+}
+.no-motion .tilt,
+.no-motion .hud-lift:hover {
+  transform: none;
+}
+.no-motion.js .reveal,
+.no-motion.js .reveal .bar-fill {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.motion-off-mark {
+  display: none;
+}
+.no-motion .motion-off-mark {
+  display: inline;
+}
+
+/* ---------- scrollbar ---------- */
+/* Chromium / Safari: gradient thumb */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg);
+  border-left: 1px solid var(--line);
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, var(--accent-2), var(--accent));
+  border: 3px solid var(--bg); /* inset look: the track shows around the thumb */
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background: linear-gradient(to bottom, #fff3c4, var(--accent-2) 30%, var(--accent));
+}
+::-webkit-scrollbar-corner {
+  background: var(--bg);
+}
+/* Firefox has no pseudo-elements for this; use the standard properties there only,
+   because setting them in Chromium would switch the gradient thumb off */
+@supports not selector(::-webkit-scrollbar) {
   html {
-    scroll-behavior: auto;
-  }
-  .glitch::before,
-  .glitch::after,
-  .ember-glow,
-  .rise,
-  .skeleton::after {
-    animation: none;
-  }
-  .ember {
-    display: none;
-  }
-  .tilt {
-    transform: none;
-  }
-  .js .reveal,
-  .js .reveal .bar-fill {
-    opacity: 1;
-    transform: none;
-    transition: none;
+    scrollbar-color: var(--accent) var(--bg);
+    scrollbar-width: thin;
   }
 }

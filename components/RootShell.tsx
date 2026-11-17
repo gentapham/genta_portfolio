@@ -4,7 +4,7 @@ import { bodyFont, displayFont } from './fonts';
 
 // Runs before first paint: dark by default, light only if the visitor chose it.
 // Also flags that JS is available so scroll-reveal styles may hide content.
-const THEME_SCRIPT = `(function(){var d=document.documentElement;d.classList.add('js');var t=null;try{t=localStorage.getItem('genta.theme')}catch(e){}if(t==='light'){d.classList.remove('dark')}})();`;
+const THEME_SCRIPT = `(function(){var d=document.documentElement;d.classList.add('js');var t=null;try{t=localStorage.getItem('genta.theme')}catch(e){}if(t==='light'){d.classList.remove('dark')}var m=null;try{m=localStorage.getItem('genta.motion')}catch(e){}if(m==='off'){d.classList.add('no-motion')}})();`;
 
 export function RootShell({ lang, children }: { lang: string; children: ReactNode }) {
   return (

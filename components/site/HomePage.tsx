@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getSiteContent, makeT, pick, resolveSiteUrl } from '@/lib/content';
 import { getLevelInfo, getToday } from '@/lib/level';
 import type { Lang, SiteContent } from '@/lib/types';
-import { AvatarImage, CopyButton, Effects, ThemeToggle, Tilt } from './client';
+import { AvatarImage, CopyButton, CountUp, CursorFx, Effects, MotionToggle, ThemeToggle, Tilt } from './client';
 import { Icon, type IconName } from './icons';
 
 type T = (key: string) => string;
@@ -55,6 +55,7 @@ function Header({ lang, t, nickname }: { lang: Lang; t: T; nickname: string }) {
               EN
             </Link>
           </div>
+          <MotionToggle label={t('a11y.motion')} />
           <ThemeToggle label={t('a11y.theme')} />
         </div>
       </div>
@@ -84,7 +85,7 @@ function Hero({ c, lang, t, today }: { c: SiteContent; lang: Lang; t: T; today: 
       <div>
         <p className="rise inline-flex items-center gap-2 border border-ok/40 bg-ok/10 px-3 py-1 font-display text-xs font-semibold tracking-[0.25em] text-ok uppercase">
           <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60 motion-reduce:hidden" />
+            <span className="ping-dot absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60" />
             <span className="relative inline-flex size-2 rounded-full bg-ok" />
           </span>
           {t('hero.ready')}
@@ -93,16 +94,21 @@ function Hero({ c, lang, t, today }: { c: SiteContent; lang: Lang; t: T; today: 
         <p className="rise mt-8 font-display text-lg text-muted" style={rise(80)}>
           {t('hero.greeting')}
         </p>
-        <h1 className="rise mt-1 font-display text-6xl leading-none font-bold tracking-wider uppercase sm:text-8xl" style={rise(140)}>
-          <span className="glitch bg-linear-to-b from-accent-2 to-accent bg-clip-text text-transparent" data-text={profile.nickname}>
-            {profile.nickname}
+        {/* aria-label keeps the name readable as one word; the per-letter spans are visual only */}
+        <h1 className="mt-1 font-display text-6xl leading-none font-bold tracking-wider uppercase sm:text-8xl" aria-label={profile.nickname}>
+          <span className="glitch" data-text={profile.nickname} aria-hidden="true">
+            {[...profile.nickname].map((char, i) => (
+              <span key={i} className="hero-letter" style={{ '--i': i } as CSSProperties}>
+                {char === ' ' ? ' ' : char}
+              </span>
+            ))}
           </span>
         </h1>
         <p className="rise mt-4 font-display text-xl font-semibold sm:text-2xl" style={rise(220)}>
           {pick(profile.fullName, lang)}
         </p>
         <p className="rise mt-1 font-display text-lg font-semibold sm:text-xl" style={rise(260)}>
-          <span className="bg-linear-to-r from-accent to-accent-2 bg-clip-text text-transparent">{pick(profile.role, lang)}</span>
+          <span className="wipe inline-block bg-linear-to-r from-accent to-accent-2 bg-clip-text text-transparent">{pick(profile.role, lang)}</span>
         </p>
         <p className="rise mt-6 max-w-xl leading-relaxed text-muted" style={rise(320)}>
           {pick(profile.tagline, lang)}
@@ -127,6 +133,7 @@ function Hero({ c, lang, t, today }: { c: SiteContent; lang: Lang; t: T; today: 
               <div className="relative aspect-4/5 overflow-hidden bg-surface-2">
                 <AvatarImage src={profile.avatar} alt={`${profile.nickname} — ${pick(profile.fullName, lang)}`} />
                 {/* scrims only behind the labels; the face area stays at full brightness */}
+                <div className="scanline" aria-hidden="true" />
                 <div className="absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/45 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-black/90 via-black/45 to-transparent" />
                 <div className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pt-5 font-display text-[11px] tracking-[0.3em] text-white/80 uppercase">
@@ -143,7 +150,9 @@ function Hero({ c, lang, t, today }: { c: SiteContent; lang: Lang; t: T; today: 
                   {level && (
                     <p className="flex shrink-0 flex-col items-center border border-orange-400/60 bg-black/50 px-3 py-1 font-display text-orange-400 backdrop-blur-sm">
                       <span className="text-[10px] tracking-widest uppercase">{t('card.level')}</span>
-                      <span className="text-2xl leading-none font-bold">{level.level}</span>
+                      <span className="text-2xl leading-none font-bold">
+                        <CountUp value={level.level} />
+                      </span>
                     </p>
                   )}
                 </div>
@@ -164,7 +173,9 @@ function Hero({ c, lang, t, today }: { c: SiteContent; lang: Lang; t: T; today: 
                       aria-label="XP"
                       className="mt-2 h-2 overflow-hidden bg-surface-2"
                     >
-                      <div className="h-full bg-linear-to-r from-accent to-accent-2" style={{ width: `${percent}%` }} />
+                      <div className="h-full" style={{ width: `${percent}%` }}>
+                        <div className="xp-fill h-full bg-linear-to-r from-accent to-accent-2" />
+                      </div>
                     </div>
                   </div>
                 )}
@@ -388,6 +399,11 @@ function LoadoutSection({ c, lang, t }: { c: SiteContent; lang: Lang; t: T }) {
   );
 }
 
+/** Defence in depth: only ever render http(s), mailto and tel links, whatever is stored. */
+function safeHref(url: string): string {
+  return /^(https?:\/\/|mailto:|tel:)/i.test(url) ? url : '#';
+}
+
 function hostOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -426,7 +442,7 @@ function PartnersSection({ c, lang, t }: { c: SiteContent; lang: Lang; t: T }) {
                     </li>
                   ))}
               </ul>
-              <a href={partner.url} target="_blank" rel="sponsored noopener" className="btn-primary mt-6 w-full justify-between">
+              <a href={safeHref(partner.url)} target="_blank" rel="sponsored noopener noreferrer" className="btn-primary mt-6 w-full justify-between">
                 <span>
                   {t('partners.visit')} · {hostOf(partner.url)}
                 </span>
@@ -462,7 +478,7 @@ function ContactSection({ c, lang, t }: { c: SiteContent; lang: Lang; t: T }) {
                 </div>
                 <p className="mt-4 flex-1 font-display text-2xl font-bold break-all sm:text-3xl">{item.display}</p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <a href={item.href} className="btn-primary" {...(external ? { target: '_blank', rel: 'noopener' } : {})}>
+                  <a href={safeHref(item.href)} className="btn-primary" {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                     {pick(item.action, lang) || pick(item.label, lang)}
                   </a>
                   <CopyButton value={item.copy || item.display} label={t('contact.copy')} copiedLabel={t('contact.copied')} />
@@ -524,7 +540,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
   const t = makeT(c.ui, lang);
 
   return (
-    <div id="top">
+    <div id="top" className="site-cursor">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-accent focus:px-4 focus:py-2 focus:text-bg"
@@ -569,6 +585,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
 
       <JsonLd c={c} lang={lang} />
       <Effects />
+      <CursorFx />
     </div>
   );
 }

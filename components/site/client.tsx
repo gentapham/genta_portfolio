@@ -65,6 +65,39 @@ export function Effects() {
   return null;
 }
 
+/** True when the visitor switched effects off with the header button. */
+function motionOff(): boolean {
+  return document.documentElement.classList.contains('no-motion');
+}
+
+export function MotionToggle({ label }: { label: string }) {
+  const toggle = () => {
+    const off = document.documentElement.classList.toggle('no-motion');
+    try {
+      localStorage.setItem('genta.motion', off ? 'off' : 'on');
+    } catch {
+      /* storage may be blocked; the toggle still works for this visit */
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={label}
+      title={label}
+      className="inline-flex size-9 cursor-pointer items-center justify-center border border-line text-muted transition hover:border-accent hover:text-accent"
+    >
+      {/* sparkles; struck through while effects are off */}
+      <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z" />
+        <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+        <path className="motion-off-mark" d="M3 3l18 18" />
+      </svg>
+    </button>
+  );
+}
+
 export function ThemeToggle({ label }: { label: string }) {
   const toggle = () => {
     const root = document.documentElement;
@@ -144,14 +177,14 @@ export function CopyButton({ value, label, copiedLabel }: { value: string; label
   );
 }
 
-/** Subtle 3D tilt that follows the mouse. No-op for touch and reduced motion. */
+/** Subtle 3D tilt that follows the mouse. No-op for touch and when effects are off. */
 export function Tilt({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
   const onMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const el = ref.current;
     if (!el || event.pointerType !== 'mouse') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (motionOff()) return;
     const rect = el.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width - 0.5;
     const y = (event.clientY - rect.top) / rect.height - 0.5;
@@ -198,4 +231,128 @@ export function AvatarImage({ src, alt }: { src: string; alt: string }) {
       />
     </>
   );
+}
+
+/**
+ * Counts up to `value` once on load. The server renders the final number, so
+ * the page is correct without JavaScript and for crawlers.
+ */
+export function CountUp({ value, delay = 700, duration = 1300 }: { value: number; delay?: number; duration?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || motionOff()) return;
+
+    let frame = 0;
+    el.textContent = '0';
+    const timer = window.setTimeout(() => {
+      const start = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = String(Math.round(value * eased));
+        if (progress < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }, delay);
+
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      el.textContent = String(value);
+    };
+  }, [value, delay, duration]);
+
+  return (
+    <span ref={ref} className="tabular-nums">
+      {value}
+    </span>
+  );
+}
+
+const INTERACTIVE = 'a, button, [role="button"], summary, label, select, input';
+
+/**
+ * Mouse effects for the public site: a glowing ring that trails the pointer,
+ * grows over clickable things, and a burst of sparks on click.
+ * Only runs for real mice, and not while the visitor has switched effects off.
+ */
+export function CursorFx() {
+  const ringRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const ring = ringRef.current;
+    if (!ring) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+    let targetX = -100;
+    let targetY = -100;
+    let x = targetX;
+    let y = targetY;
+    let frame = 0;
+    let running = false;
+
+    const loop = () => {
+      // ease towards the pointer so the ring lags slightly behind
+      x += (targetX - x) * 0.2;
+      y += (targetY - y) * 0.2;
+      ring.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      if (Math.abs(targetX - x) > 0.1 || Math.abs(targetY - y) > 0.1) {
+        frame = requestAnimationFrame(loop);
+      } else {
+        running = false; // idle: stop burning frames until the mouse moves again
+      }
+    };
+
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || motionOff()) return;
+      targetX = event.clientX;
+      targetY = event.clientY;
+      ring.classList.add('is-on');
+      ring.classList.toggle('is-hot', !!(event.target as HTMLElement).closest?.(INTERACTIVE));
+      if (!running) {
+        running = true;
+        frame = requestAnimationFrame(loop);
+      }
+    };
+    const onLeave = () => ring.classList.remove('is-on');
+
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || motionOff()) return;
+      for (let i = 0; i < 8; i++) {
+        const spark = document.createElement('span');
+        spark.className = 'cursor-spark';
+        spark.style.left = `${event.clientX}px`;
+        spark.style.top = `${event.clientY}px`;
+        document.body.appendChild(spark);
+        const angle = (Math.PI * 2 * i) / 8 + Math.random() * 0.6;
+        const distance = 26 + Math.random() * 34;
+        spark
+          .animate(
+            [
+              { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+              {
+                transform: `translate(calc(-50% + ${Math.cos(angle) * distance}px), calc(-50% + ${Math.sin(angle) * distance - 14}px)) scale(0.2)`,
+                opacity: 0,
+              },
+            ],
+            { duration: 520 + Math.random() * 260, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
+          )
+          .finished.finally(() => spark.remove());
+      }
+    };
+
+    document.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('pointerdown', onDown, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onLeave);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerdown', onDown);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
+    };
+  }, []);
+
+  return <div ref={ringRef} className="cursor-ring" aria-hidden="true" />;
 }

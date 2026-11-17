@@ -17,7 +17,9 @@ export async function saveImage(file: File, spec: NonNullable<Field['image']>): 
   if (file.size > MAX_BYTES) throw new UploadError('Ảnh quá lớn, tối đa 10MB.');
 
   const input = Buffer.from(await file.arrayBuffer());
-  let pipeline = sharp(input).rotate(); // honour EXIF orientation
+  // limitInputPixels guards against decompression bombs (tiny file, enormous dimensions);
+  // re-encoding below also drops EXIF/GPS metadata and anything hidden inside the file
+  let pipeline = sharp(input, { limitInputPixels: 50_000_000, failOn: 'error' }).rotate(); // honour EXIF orientation
   pipeline = spec.height
     ? pipeline.resize(spec.width, spec.height, { fit: 'cover', position: 'centre' })
     : pipeline.resize({ width: spec.width, withoutEnlargement: true });

@@ -7,6 +7,7 @@ import {
   ADMIN_PATH,
   checkPassword,
   clearFailures,
+  configProblem,
   createSession,
   destroySession,
   isThrottled,
@@ -29,13 +30,15 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'local';
 
   if (isThrottled(ip)) {
-    return { ok: false, message: 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau 10 phút.' };
+    return { ok: false, message: 'Đã có quá nhiều lần đăng nhập sai. Vui lòng thử lại sau 10 phút.' };
   }
-  if (!process.env.ADMIN_PASSWORD) {
-    return { ok: false, message: 'Chưa cấu hình ADMIN_PASSWORD trong file .env.local.' };
-  }
+  const problem = configProblem();
+  if (problem) return { ok: false, message: problem };
+
   if (!checkPassword(String(formData.get('password') ?? ''))) {
     recordFailure(ip);
+    // slow down guessing; jitter hides any timing difference
+    await new Promise((resolve) => setTimeout(resolve, 600 + Math.random() * 400));
     return { ok: false, message: 'Mật khẩu không đúng.' };
   }
   clearFailures(ip);

@@ -38,7 +38,7 @@ Sau khi lưu, trang chính được cập nhật ngay (cache được làm mới
 
 ## SEO và chia sẻ Facebook / Zalo
 
-Vào **Cài đặt → SEO & Chia sẻ** và điền **Địa chỉ website** (ví dụ `https://genta.vn`). Facebook và Zalo chỉ nhận ảnh chia sẻ có địa chỉ đầy đủ, nên bước này là bắt buộc sau khi đưa trang lên mạng.
+Địa chỉ website mặc định là `https://genta.click`. Nếu đổi tên miền, vào **Cài đặt → SEO & Chia sẻ** và sửa ô **Địa chỉ website**. Facebook và Zalo chỉ nhận ảnh chia sẻ có địa chỉ đầy đủ, nên ô này phải khớp với tên miền thật.
 
 Trang đã có sẵn:
 
@@ -78,10 +78,45 @@ uploads/           ảnh tải lên từ trang quản trị (không đưa lên g
 
 Muốn thêm một trường mới cho một mục: khai báo trong `lib/model.ts`, thêm giá trị mặc định trong `lib/defaults.ts`, rồi hiển thị trong `components/site/HomePage.tsx`.
 
-## Triển khai lên VPS
+## Triển khai lên VPS (genta.click)
 
-1. Tạo database và người dùng MySQL, điền vào `.env.local` trên máy chủ.
-2. Đặt `ADMIN_PASSWORD` và `SESSION_SECRET` mới (không dùng lại giá trị trên máy cá nhân).
-3. `npm ci && npm run build && npm start` (nên chạy bằng PM2 và đặt sau Nginx có HTTPS).
-4. Giữ thư mục `uploads/` khi cập nhật mã nguồn, vì ảnh đã tải lên nằm ở đó.
-5. Sao lưu định kỳ database và thư mục `uploads/`.
+1. Tạo một database và một người dùng MySQL riêng cho trang (không dùng `root`), điền vào `.env.local` trên máy chủ.
+2. Đặt `ADMIN_PASSWORD` (ít nhất 10 ký tự) và `SESSION_SECRET` (ít nhất 32 ký tự) mới. Không dùng lại giá trị trên máy cá nhân.
+3. Build và chạy bằng PM2:
+
+   ```bash
+   npm ci
+   npm run build
+   pm2 start npm --name genta -- start
+   ```
+
+4. Đặt Nginx phía trước, bật HTTPS (Let's Encrypt) và chuyển tiếp về cổng 3000:
+
+   ```nginx
+   server {
+     server_name genta.click www.genta.click;
+     client_max_body_size 12m;            # ảnh tải lên từ trang quản trị
+
+     location / {
+       proxy_pass http://127.0.0.1:3000;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $remote_addr;   # ghi đè, không nối thêm: chống giả mạo IP
+       proxy_set_header X-Forwarded-Proto $scheme;
+     }
+   }
+   ```
+
+5. Chỉ mở cổng 80 và 443 ra ngoài. Cổng 3000 và 3306 (MySQL) chỉ cho truy cập nội bộ.
+6. Giữ thư mục `uploads/` khi cập nhật mã nguồn, vì ảnh đã tải lên nằm ở đó.
+7. Sao lưu định kỳ database và thư mục `uploads/`.
+
+## Bảo mật
+
+- Trang quản trị: mật khẩu so sánh an toàn theo thời gian, khoá 10 phút sau 5 lần sai theo IP và sau 30 lần sai trên toàn hệ thống, mỗi lần sai bị làm chậm.
+- Phiên đăng nhập: cookie `HttpOnly`, `SameSite=Strict`, `Secure` (trên production), hết hạn sau 1 ngày. Đổi `ADMIN_PASSWORD` hoặc `SESSION_SECRET` sẽ đăng xuất mọi phiên cũ.
+- Mọi thao tác ghi dữ liệu đều kiểm tra phiên ở phía máy chủ. Truy vấn SQL dùng tham số.
+- Ảnh tải lên được giải mã và mã hoá lại bằng sharp (loại bỏ mã ẩn và dữ liệu EXIF), giới hạn 10MB và 50 megapixel.
+- Header: Content-Security-Policy, HSTS, chống nhúng trang (frame-ancestors), `nosniff`, Permissions-Policy.
+- Đường dẫn trang quản trị không xuất hiện trong `robots.txt` hay `sitemap.xml`.
+- Không đưa `.env.local` lên git. Nếu lộ mật khẩu, đổi cả `ADMIN_PASSWORD` lẫn `SESSION_SECRET`.

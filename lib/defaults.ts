@@ -27,7 +27,7 @@ export const DEFAULT_EDUCATION: Education = {
 };
 
 export const DEFAULT_SEO: Seo = {
-  siteUrl: '',
+  siteUrl: 'https://genta.click',
   siteName: 'Genta Phạm',
   title: { vi: 'Genta Phạm — Vận hành Game & Web Developer', en: 'Genta Pham — Game Operations & Web Developer' },
   description: {
@@ -52,6 +52,7 @@ export const DEFAULT_UI: UiStrings = {
   'nav.partners': { vi: 'Đối tác', en: 'Partners' },
   'nav.contact': { vi: 'Liên hệ', en: 'Contact' },
   'a11y.theme': { vi: 'Đổi giao diện sáng / tối', en: 'Toggle light / dark mode' },
+  'a11y.motion': { vi: 'Bật / tắt hiệu ứng chuyển động', en: 'Turn motion effects on / off' },
   'a11y.lang': { vi: 'Chọn ngôn ngữ', en: 'Choose language' },
   'a11y.skip': { vi: 'Bỏ qua đến nội dung', en: 'Skip to content' },
 
