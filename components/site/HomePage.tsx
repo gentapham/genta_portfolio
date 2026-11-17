@@ -26,7 +26,7 @@ const NAV = [
 
 function Header({ lang, t, nickname }: { lang: Lang; t: T; nickname: string }) {
   const langClass = (active: boolean) =>
-    `flex min-h-9 items-center px-3 transition ${active ? 'bg-accent text-bg' : 'text-muted hover:text-fg'}`;
+    `flex min-h-9 items-center px-2.5 transition ${active ? 'text-accent' : 'text-muted hover:text-fg'}`;
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/80 backdrop-blur-md">
@@ -46,11 +46,13 @@ function Header({ lang, t, nickname }: { lang: Lang; t: T; nickname: string }) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <div role="group" aria-label={t('a11y.lang')} className="flex border border-line font-display text-xs font-semibold">
+        {/* one quiet toolbar: language | effects | theme */}
+        <div className="flex items-center divide-x divide-line border border-line">
+          <div role="group" aria-label={t('a11y.lang')} className="flex items-center px-1 font-display text-xs font-semibold">
             <Link href="/" hrefLang="vi" aria-current={lang === 'vi' ? 'true' : undefined} className={langClass(lang === 'vi')}>
               VI
             </Link>
+            <span aria-hidden="true" className="text-line">/</span>
             <Link href="/en" hrefLang="en" aria-current={lang === 'en' ? 'true' : undefined} className={langClass(lang === 'en')}>
               EN
             </Link>
