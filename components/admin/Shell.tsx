@@ -82,7 +82,7 @@ export function AdminShell({ base, children }: { base: string; children: ReactNo
           </details>
         </header>
 
-        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-10">{children}</main>
+        <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8 sm:px-8 sm:py-10">{children}</main>
       </div>
     </div>
   );

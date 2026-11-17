@@ -113,6 +113,7 @@ async function parseField(
 
   const value = text(formData, field.name);
   if (field.required && !value) throw new ValidationError(`Vui lòng nhập "${field.label}".`);
+  if (field.date) return value ? parseVnDate(value, field.label) : '';
   // never store javascript: or other executable schemes in link fields
   if ((field.name === 'url' || field.name === 'href') && value && !SAFE_LINK.test(value)) {
     throw new ValidationError(`"${field.label}" phải bắt đầu bằng https://, http://, mailto: hoặc tel:`);
@@ -125,6 +126,18 @@ async function parseField(
 }
 
 class ValidationError extends Error {}
+
+/** "20/10/1998" (also accepts - or . as separators) -> "1998-10-20"; rejects dates that do not exist. */
+function parseVnDate(input: string, label: string): string {
+  const match = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(input);
+  const fail = () => new ValidationError(`"${label}" phải có dạng ngày/tháng/năm, ví dụ 20/10/1998.`);
+  if (!match) throw fail();
+  const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const real = date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  if (!real || year < 1900 || date.getTime() > Date.now()) throw fail();
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
 
 function failure(error: unknown): FormState {
   if (error instanceof ValidationError || error instanceof UploadError) {

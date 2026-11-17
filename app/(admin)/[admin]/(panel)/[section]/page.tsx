@@ -52,7 +52,7 @@ async function ListView({ section, notice, adminPath }: { section: ListSection; 
           </div>
         </div>
       ) : (
-        <ol className="grid gap-3">
+        <ol className="grid grid-cols-1 gap-3">
           {items.map((item, i) => (
             <li key={item.id} className="hud-frame">
               <div className="hud-inner flex flex-wrap items-center gap-4 p-4 sm:flex-nowrap">

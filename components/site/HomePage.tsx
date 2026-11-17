@@ -38,7 +38,7 @@ function Header({ lang, t, nickname }: { lang: Lang; t: T; nickname: string }) {
           <span>{nickname}</span>
         </a>
 
-        <nav className="hidden items-center gap-8 font-display text-sm tracking-widest text-muted uppercase md:flex">
+        <nav className="hidden items-center gap-6 font-display text-sm tracking-widest text-muted uppercase lg:flex xl:gap-8">
           {NAV.map((item) => (
             <a key={item.id} href={`#${item.id}`} data-nav={item.id} className="transition hover:text-accent">
               {t(item.key)}
@@ -47,7 +47,7 @@ function Header({ lang, t, nickname }: { lang: Lang; t: T; nickname: string }) {
         </nav>
 
         {/* one quiet toolbar: language | sound | effects | theme */}
-        <div className="flex items-center divide-x divide-line border border-line">
+        <div className="flex shrink-0 items-center divide-x divide-line border border-line">
           <div role="group" aria-label={t('a11y.lang')} className="flex items-center px-1 font-display text-xs font-semibold">
             <Link href="/" hrefLang="vi" aria-current={lang === 'vi' ? 'true' : undefined} className={langClass(lang === 'vi')}>
               VI
@@ -63,7 +63,7 @@ function Header({ lang, t, nickname }: { lang: Lang; t: T; nickname: string }) {
         </div>
       </div>
 
-      <nav className="flex justify-center gap-3 overflow-x-auto border-t border-line/70 px-4 py-2 font-display text-[11px] tracking-wider whitespace-nowrap text-muted uppercase md:hidden">
+      <nav className="flex justify-center gap-3 overflow-x-auto border-t border-line/70 px-4 py-2 font-display text-[11px] tracking-wider whitespace-nowrap text-muted uppercase lg:hidden">
         {NAV.map((item) => (
           <a key={item.id} href={`#${item.id}`} data-nav={item.id} className="px-1 py-1 hover:text-accent">
             {t(item.key)}
@@ -146,7 +146,7 @@ function Hero({ c, lang, t, today }: { c: SiteContent; lang: Lang; t: T; today: 
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 px-6 pb-5 text-white">
                   <div className="min-w-0">
                     <p className="font-display text-3xl font-bold tracking-wider uppercase">{profile.nickname}</p>
-                    <p className="font-display text-xs tracking-widest whitespace-nowrap text-white/70 uppercase">
+                    <p className="truncate font-display text-xs tracking-widest text-white/70 uppercase">
                       {t('card.class')}: <span className="text-amber-300">{pick(profile.roleShort, lang)}</span>
                     </p>
                   </div>
@@ -186,15 +186,15 @@ function Hero({ c, lang, t, today }: { c: SiteContent; lang: Lang; t: T; today: 
                 <dl className="mt-5 divide-y divide-dashed divide-line border-t border-line text-sm">
                   <div className="flex items-center justify-between gap-4 py-2.5">
                     <dt className="font-display text-[11px] tracking-widest text-muted uppercase">{t('card.base')}</dt>
-                    <dd className="font-semibold whitespace-nowrap">{pick(profile.location, lang)}</dd>
+                    <dd className="min-w-0 text-right font-semibold break-words">{pick(profile.location, lang)}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-4 py-2.5">
                     <dt className="font-display text-[11px] tracking-widest text-muted uppercase">{t('card.main')}</dt>
-                    <dd className="font-semibold whitespace-nowrap">{profile.mainGame}</dd>
+                    <dd className="min-w-0 text-right font-semibold break-words">{profile.mainGame}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-4 pt-2.5">
                     <dt className="font-display text-[11px] tracking-widest text-muted uppercase">{t('card.status')}</dt>
-                    <dd className="flex items-center gap-2 font-semibold whitespace-nowrap text-ok">
+                    <dd className="flex min-w-0 items-center gap-2 text-right font-semibold text-ok">
                       <span className="size-2 rounded-full bg-ok" />
                       {pick(profile.status, lang)}
                     </dd>
@@ -232,7 +232,7 @@ function ProfileSection({ c, lang, t }: { c: SiteContent; lang: Lang; t: T }) {
           {c.info.map((row) => (
             <div key={row.id} className="bg-surface px-5 py-4 sm:px-6 sm:py-5">
               <dt className="font-display text-[11px] tracking-widest text-muted uppercase">{pick(row.label, lang)}</dt>
-              <dd className="mt-1.5 font-semibold sm:text-lg">{pick(row.value, lang)}</dd>
+              <dd className="mt-1.5 font-semibold break-words sm:text-lg">{pick(row.value, lang)}</dd>
             </div>
           ))}
         </dl>

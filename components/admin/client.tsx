@@ -33,6 +33,12 @@ function localized(value: unknown): { vi: string; en: string } {
   return { vi: typeof v.vi === 'string' ? v.vi : '', en: typeof v.en === 'string' ? v.en : '' };
 }
 
+/** yyyy-mm-dd -> dd/mm/yyyy for display in the form. */
+function isoToVn(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+}
+
 function TextControl({ name, type, defaultValue, required }: { name: string; type: Field['type']; defaultValue: string; required?: boolean }) {
   if (type === 'textarea') {
     return <textarea name={name} defaultValue={defaultValue} required={required} rows={4} className="field-input resize-y leading-relaxed" />;
@@ -127,7 +133,12 @@ function FieldRow({ field, value }: { field: Field; value: unknown }) {
       </div>
     );
   } else {
-    control = <TextControl name={field.name} type={field.type} defaultValue={typeof value === 'string' ? value : ''} required={field.required} />;
+    const textValue = typeof value === 'string' ? value : '';
+    control = field.date ? (
+      <input name={field.name} type="text" inputMode="numeric" placeholder="dd/mm/yyyy" defaultValue={isoToVn(textValue)} required={field.required} className="field-input max-w-48" />
+    ) : (
+      <TextControl name={field.name} type={field.type} defaultValue={textValue} required={field.required} />
+    );
   }
 
   return (

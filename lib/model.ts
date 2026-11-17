@@ -14,6 +14,8 @@ export interface Field {
   options?: { value: string; label: string }[];
   help?: string;
   required?: boolean;
+  /** entered and shown as dd/mm/yyyy in the admin, stored as yyyy-mm-dd */
+  date?: boolean;
   /** output settings for uploaded images */
   image?: { width: number; height?: number; format: 'webp' | 'jpeg'; prefix: string };
 }
@@ -73,7 +75,7 @@ export const SECTIONS: Section[] = [
     fields: [
       { name: 'nickname', label: 'Biệt danh (chữ lớn ở hero)', type: 'text', required: true },
       { name: 'fullName', label: 'Họ và tên', type: 'text', localized: true, required: true },
-      { name: 'birthDate', label: 'Ngày sinh', type: 'text', help: 'Định dạng yyyy-mm-dd, dùng để tính "Cấp" (tuổi) trên thẻ người chơi.', required: true },
+      { name: 'birthDate', label: 'Ngày sinh', type: 'text', date: true, help: 'Định dạng ngày/tháng/năm, ví dụ 20/10/1998. Dùng để tính "Cấp" (tuổi) trên thẻ người chơi.', required: true },
       { name: 'role', label: 'Vị trí (dòng dưới tên)', type: 'text', localized: true },
       { name: 'roleShort', label: 'Vị trí rút gọn (thẻ người chơi)', type: 'text', localized: true },
       { name: 'location', label: 'Căn cứ (thẻ người chơi)', type: 'text', localized: true },

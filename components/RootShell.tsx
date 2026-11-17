@@ -12,7 +12,7 @@ export function RootShell({ lang, children }: { lang: string; children: ReactNod
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-bg font-sans text-fg antialiased selection:bg-accent/30">{children}</body>
+      <body className="min-h-screen overflow-x-clip bg-bg font-sans text-fg antialiased selection:bg-accent/30">{children}</body>
     </html>
   );
 }

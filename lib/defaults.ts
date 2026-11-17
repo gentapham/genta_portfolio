@@ -6,8 +6,8 @@ export const DEFAULT_PROFILE: Profile = {
   nickname: 'Genta',
   fullName: { vi: 'Phạm Huỳnh Ngọc Hiếu', en: 'Pham Huynh Ngoc Hieu' },
   birthDate: '1998-10-20',
-  role: { vi: 'Web Developer · Vận hành Game', en: 'Web Developer · Game Operations' },
-  roleShort: { vi: 'Web Dev · Game Ops', en: 'Web Dev · Game Ops' },
+  role: { vi: 'Web Developer & Vận hành Game', en: 'Web Developer & Game Operations' },
+  roleShort: { vi: 'Web Dev & Game Ops', en: 'Web Dev & Game Ops' },
   location: { vi: 'TP. Hồ Chí Minh', en: 'Ho Chi Minh City' },
   tagline: {
     vi: 'Tôi xây dựng website và hệ thống, đồng thời mong muốn phát triển sự nghiệp ở vị trí Vận hành Game. Tôi luôn nỗ lực học hỏi mỗi ngày để làm tốt công việc được giao và đóng góp nhiều hơn cho tập thể.',
@@ -138,7 +138,7 @@ export const DEFAULT_LISTS: Record<ListId, Record<string, unknown>[]> = {
   info: [
     { label: l('Họ và tên', 'Full name'), value: l('Phạm Huỳnh Ngọc Hiếu', 'Pham Huynh Ngoc Hieu') },
     { label: l('Biệt danh', 'Nickname'), value: l('Genta', 'Genta') },
-    { label: l('Ngày sinh', 'Date of birth'), value: l('20/10/1998', 'October 20, 1998') },
+    { label: l('Ngày sinh', 'Date of birth'), value: l('20/10/1998', '20/10/1998') },
     { label: l('Nơi sinh sống', 'Location'), value: l('TP. Hồ Chí Minh', 'Ho Chi Minh City') },
     { label: l('Quốc tịch', 'Nationality'), value: l('Việt Nam', 'Vietnamese') },
     { label: l('Dân tộc', 'Ethnicity'), value: l('Kinh', 'Kinh') },
