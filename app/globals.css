@@ -1,0 +1,328 @@
+@import "tailwindcss" source(none);
+@source "./";
+@source "../components";
+@source "../lib";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- design tokens (light = default, .dark overrides) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #fbf5ee;
+  --surface: #ffffff;
+  --surface-2: #f4e9dc;
+  --fg: #1c120b;
+  --muted: #6b5545;
+  --line: #e6d5c3;
+  --accent: #c2410c;
+  --accent-2: #a16207;
+  --ok: #047857;
+  --warn: #b91c1c;
+}
+
+/* palette sampled from the avatar: ember orange on charred black */
+.dark {
+  color-scheme: dark;
+  --bg: #0b0705;
+  --surface: #150e0a;
+  --surface-2: #20150f;
+  --fg: #fbeee2;
+  --muted: #ae9886;
+  --line: #33231a;
+  --accent: #ff7a1a;
+  --accent-2: #fbbf24;
+  --ok: #34d399;
+  --warn: #f87171;
+}
+
+@theme inline {
+  --font-display: var(--font-chakra), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-bevietnam), ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* ---------- HUD utilities ---------- */
+@utility clip-corner {
+  clip-path: polygon(
+    var(--cut, 14px) 0,
+    100% 0,
+    100% calc(100% - var(--cut, 14px)),
+    calc(100% - var(--cut, 14px)) 100%,
+    0 100%,
+    0 var(--cut, 14px)
+  );
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--fg) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--fg) 7%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+@layer components {
+  /* 1px "border" that survives clip-path: outer layer is the border, inner layer is the surface */
+  .hud-frame {
+    @apply clip-corner bg-line p-px transition-[background-color,transform] duration-300;
+  }
+  .hud-frame:hover,
+  .hud-frame:focus-within {
+    background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+  }
+  .hud-inner {
+    /* h-full: always fill the frame, otherwise cards stretched by a grid row expose the frame colour */
+    @apply clip-corner h-full bg-surface;
+    /* spotlight that follows the pointer; --mx / --my are set by <Spotlight /> */
+    background-image: radial-gradient(
+      420px circle at var(--mx, -999px) var(--my, -999px),
+      color-mix(in oklab, var(--accent) 13%, transparent),
+      transparent 60%
+    );
+  }
+  .hud-lift:hover {
+    transform: translateY(-3px);
+  }
+
+  .btn-primary {
+    @apply clip-corner relative inline-flex min-h-11 cursor-pointer items-center gap-3 overflow-hidden bg-accent px-5 font-display text-sm font-semibold tracking-wider text-bg uppercase transition;
+    --cut: 10px;
+  }
+  .btn-primary:hover {
+    @apply brightness-110;
+    box-shadow: 0 0 24px color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+  /* light sweep across the button on hover */
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
+    transform: translateX(-120%);
+  }
+  .btn-primary:hover::after {
+    transform: translateX(120%);
+    transition: transform 0.7s ease;
+  }
+  .btn-primary:disabled {
+    @apply cursor-wait opacity-60;
+  }
+
+  .btn-ghost {
+    @apply clip-corner inline-flex min-h-11 cursor-pointer items-center gap-3 border border-line bg-surface/60 px-5 font-display text-sm font-semibold tracking-wider uppercase transition hover:border-accent hover:text-accent;
+    --cut: 10px;
+  }
+  .btn-danger {
+    @apply inline-flex min-h-9 cursor-pointer items-center gap-2 border border-warn/40 bg-warn/10 px-3 font-display text-xs font-semibold tracking-wider text-warn uppercase transition hover:bg-warn/20;
+  }
+  .btn-small {
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 border border-line px-3 font-display text-xs font-semibold tracking-wider text-muted uppercase transition hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-30;
+  }
+
+  .kicker {
+    @apply font-display text-xs font-semibold tracking-[0.3em] text-accent uppercase;
+  }
+  .section-title {
+    @apply mt-2 font-display text-3xl font-bold sm:text-4xl;
+  }
+  .sub-title {
+    @apply font-display text-sm font-semibold tracking-[0.25em] text-muted uppercase;
+  }
+
+  /* admin form controls */
+  .field-input {
+    @apply w-full border border-line bg-surface-2/60 px-3 py-2.5 text-fg outline-none transition placeholder:text-muted/60 focus:border-accent focus:bg-surface-2;
+  }
+  .field-label {
+    @apply font-display text-xs font-semibold tracking-widest text-muted uppercase;
+  }
+}
+
+/* ---------- skeleton loading ---------- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in oklab, var(--accent) 16%, transparent) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  to { transform: translateX(100%); }
+}
+
+/* ---------- entrance + scroll reveal ---------- */
+/* Only hide content when JS is running (the .js class is set before first paint). */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* hero plays on load, no observer needed */
+.rise {
+  animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
+/* skill bars grow when their card scrolls into view */
+.bar-fill {
+  transform-origin: left;
+}
+.js .reveal .bar-fill {
+  transform: scaleX(0);
+  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
+}
+.js .reveal.is-visible .bar-fill {
+  transform: scaleX(1);
+}
+
+/* ---------- glitch title ---------- */
+.glitch {
+  position: relative;
+  display: inline-block;
+}
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0; /* hidden at rest; only flashes during the glitch keyframes */
+}
+.glitch::before {
+  color: var(--accent);
+  clip-path: inset(0 0 62% 0);
+  animation: glitch-a 4s infinite steps(1);
+}
+.glitch::after {
+  color: var(--accent-2);
+  clip-path: inset(58% 0 0 0);
+  animation: glitch-b 4.6s infinite steps(1);
+}
+@keyframes glitch-a {
+  0%, 88%, 100% { transform: translate(0); opacity: 0; }
+  89% { transform: translate(-4px, -1px); opacity: 0.9; }
+  92% { transform: translate(3px, 1px); opacity: 0.9; }
+  95% { transform: translate(-2px, 0); opacity: 0.9; }
+}
+@keyframes glitch-b {
+  0%, 90%, 100% { transform: translate(0); opacity: 0; }
+  91% { transform: translate(4px, 1px); opacity: 0.9; }
+  94% { transform: translate(-3px, -1px); opacity: 0.9; }
+}
+
+/* ---------- player card: 3D tilt + ember glow ---------- */
+.tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+.ember-glow {
+  animation: ember-glow 3.6s ease-in-out infinite;
+}
+@keyframes ember-glow {
+  0%, 100% { filter: drop-shadow(0 0 18px color-mix(in oklab, var(--accent) 35%, transparent)); }
+  50% { filter: drop-shadow(0 0 38px color-mix(in oklab, var(--accent) 60%, transparent)); }
+}
+
+/* ---------- embers rising in the background ---------- */
+.ember {
+  position: absolute;
+  bottom: -12px;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--accent-2);
+  box-shadow: 0 0 10px 2px var(--accent);
+  opacity: 0;
+  animation: ember-rise 9s linear infinite;
+}
+.ember:nth-child(1) { left: 6%; animation-delay: 0s; }
+.ember:nth-child(2) { left: 17%; animation-delay: 3.2s; animation-duration: 11s; }
+.ember:nth-child(3) { left: 29%; animation-delay: 6.1s; width: 3px; height: 3px; }
+.ember:nth-child(4) { left: 41%; animation-delay: 1.4s; animation-duration: 12s; }
+.ember:nth-child(5) { left: 53%; animation-delay: 4.7s; width: 5px; height: 5px; }
+.ember:nth-child(6) { left: 64%; animation-delay: 7.5s; animation-duration: 10s; }
+.ember:nth-child(7) { left: 73%; animation-delay: 2.3s; width: 3px; height: 3px; }
+.ember:nth-child(8) { left: 82%; animation-delay: 5.6s; animation-duration: 13s; }
+.ember:nth-child(9) { left: 90%; animation-delay: 0.8s; }
+.ember:nth-child(10) { left: 96%; animation-delay: 8.3s; width: 3px; height: 3px; }
+@keyframes ember-rise {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  10% { opacity: 0.9; }
+  60% { opacity: 0.6; }
+  100% { transform: translate(40px, -85vh) scale(0.3); opacity: 0; }
+}
+
+/* ---------- reading progress bar (pure CSS, scroll-driven) ---------- */
+.scroll-progress {
+  transform: scaleX(0);
+  transform-origin: left;
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    animation: scroll-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes scroll-progress {
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .glitch::before,
+  .glitch::after,
+  .ember-glow,
+  .rise,
+  .skeleton::after {
+    animation: none;
+  }
+  .ember {
+    display: none;
+  }
+  .tilt {
+    transform: none;
+  }
+  .js .reveal,
+  .js .reveal .bar-fill {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

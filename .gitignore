@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets
+.env
+.env.local
+.env.*.local
+
+# images uploaded from the admin (seed-* files are committed)
+uploads/*
+!uploads/seed-*
+!uploads/.gitkeep
+
+# local agent tooling, not part of the app
+.agent/
