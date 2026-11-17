@@ -62,7 +62,7 @@ export const DEFAULT_UI: UiStrings = {
   'hero.cta.profile': { vi: 'Xem hồ sơ', en: 'View profile' },
   'hero.cta.contact': { vi: 'Liên hệ với tôi', en: 'Contact me' },
 
-  'card.class': { vi: 'Class', en: 'Class' },
+  'card.class': { vi: 'Role', en: 'Role' },
   'card.level': { vi: 'Cấp', en: 'Level' },
   'card.levelUp': { vi: 'Lên cấp {level} sau {days} ngày', en: 'Level {level} in {days} days' },
   'card.base': { vi: 'Căn cứ', en: 'Base' },
