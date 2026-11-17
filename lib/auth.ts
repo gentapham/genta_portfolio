@@ -16,10 +16,10 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 export function configProblem(config: AuthConfig): string | null {
   const secret = process.env.SESSION_SECRET ?? '';
   if (secret.length < 32) return 'SESSION_SECRET phải dài ít nhất 32 ký tự (xem .env.example).';
-  if (!config.username) return 'Chưa cấu hình ADMIN_USERNAME trong file .env.local.';
+  if (!config.username) return 'Chưa có tài khoản admin trong database. Nhập file SQL, hoặc khai báo ADMIN_USERNAME và ADMIN_PASSWORD trong .env.local rồi khởi động lại.';
   if (config.passwordHash) return null;
   const password = config.envPassword;
-  if (!password) return 'Chưa cấu hình ADMIN_PASSWORD trong file .env.local.';
+  if (!password) return 'Chưa có mật khẩu admin. Khai báo ADMIN_PASSWORD trong .env.local rồi khởi động lại.';
   if (IS_PROD && password.length < 10) return 'ADMIN_PASSWORD phải dài ít nhất 10 ký tự.';
   if (IS_PROD && /^(change-me|admin|password|123456)/i.test(password)) return 'ADMIN_PASSWORD đang là giá trị mặc định, hãy đổi mật khẩu khác.';
   return null;
