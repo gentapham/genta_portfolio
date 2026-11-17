@@ -29,10 +29,10 @@ npm start
 ## Trang quản trị
 
 - Địa chỉ ban đầu: `/vaodaylamgi`
-- ID và mật khẩu ban đầu: `ADMIN_USERNAME` và `ADMIN_PASSWORD` trong `.env.local`
+- ID và mật khẩu ban đầu: `ADMIN_USERNAME` và `ADMIN_PASSWORD` trong `.env.local`. Lần đầu mở trang admin, tài khoản này được chép vào database (mật khẩu ở dạng mã băm scrypt); sau đó nên xoá hai dòng này khỏi `.env.local`.
 - Nhập sai 5 lần sẽ bị khoá 10 phút.
-- Trong mục **Tài khoản & Đường dẫn** có thể đổi ID, mật khẩu và địa chỉ trang admin. Sau khi đổi, các giá trị này được lưu trong database (mật khẩu ở dạng mã băm scrypt) và giá trị trong `.env.local` không còn được dùng.
-- Quên mật khẩu hoặc địa chỉ admin: xoá dòng `admin` trong bảng `settings` (`DELETE FROM settings WHERE name = 'admin';`), trang sẽ quay về giá trị trong `.env.local` và địa chỉ `/vaodaylamgi`.
+- Trong mục **Tài khoản & Đường dẫn** có thể đổi ID, mật khẩu và địa chỉ trang admin. Tất cả được lưu trong database.
+- Quên mật khẩu hoặc địa chỉ admin: khai báo lại `ADMIN_USERNAME` và `ADMIN_PASSWORD` trong `.env.local`, xoá dòng `admin` trong bảng `settings` (`DELETE FROM settings WHERE name = 'admin';`) rồi khởi động lại. Trang sẽ tạo lại tài khoản từ `.env.local` ở địa chỉ `/vaodaylamgi`.
 
 Trong trang quản trị có thể thêm, sửa, xoá và sắp xếp: thông tin chính, bảng thông tin, giới thiệu, đặc điểm, kinh nghiệm, kỹ năng, học vấn, game, sở thích, dịch vụ đề xuất, liên hệ, SEO và toàn bộ chữ trên giao diện. Mỗi nội dung đều có hai phiên bản Việt / Anh.
 

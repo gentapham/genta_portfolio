@@ -44,7 +44,14 @@ export const getAuthConfig = cache(async (): Promise<AuthConfig> => {
   try {
     const pool = await getPool();
     const [rows] = await pool.query<RowDataPacket[]>('SELECT value FROM settings WHERE name = ?', [ROW]);
-    if (rows.length === 0) return fallback;
+    if (rows.length === 0) {
+      // First run: move the bootstrap credentials from .env.local into the
+      // database (hashed). After this the ADMIN_* lines can be deleted.
+      if (!fallback.username || !fallback.envPassword) return fallback;
+      const passwordHash = hashPassword(fallback.envPassword);
+      await writeAccount({ username: fallback.username, passwordHash, segment: fallback.segment });
+      return { ...fallback, passwordHash };
+    }
     const stored = JSON.parse(rows[0].value as string) as StoredAccount;
     return {
       username: stored.username || fallback.username,
