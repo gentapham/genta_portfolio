@@ -37,14 +37,6 @@ async function LoginCard({ params }: { params: Params }) {
                 <LoginForm action={login} />
               </div>
             </div>
-
-            <div className="flex items-center justify-center gap-2 border-t border-line px-7 py-4 text-xs text-muted">
-              <svg className="size-4 text-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="4" y="11" width="16" height="10" rx="1" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-              </svg>
-              <span>Khu vực giới hạn. Đăng nhập sai nhiều lần sẽ bị tạm khoá.</span>
-            </div>
           </div>
         </div>
       </div>
