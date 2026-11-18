@@ -159,7 +159,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function CopyButton({ value, label, copiedLabel }: { value: string; label: string; copiedLabel: string }) {
+export function CopyButton({ value, label, copiedLabel, track: trackLabel }: { value: string; label: string; copiedLabel: string; track?: string }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
@@ -173,7 +173,7 @@ export function CopyButton({ value, label, copiedLabel }: { value: string; label
   };
 
   return (
-    <button type="button" className="btn-ghost" onClick={onClick} data-sfx="success" aria-live="polite">
+    <button type="button" className="btn-ghost" onClick={onClick} data-sfx="success" data-track={trackLabel} aria-live="polite">
       {copied ? copiedLabel : label}
     </button>
   );
@@ -557,4 +557,35 @@ export function SoundToggle({ label }: { label: string }) {
       </svg>
     </button>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Visit statistics: one "view" per page load, plus clicks on [data-track] links.
+// ---------------------------------------------------------------------------
+function track(payload: { type: 'view' | 'click'; label?: string; ref?: string }): void {
+  try {
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    const body = JSON.stringify({ ...payload, path });
+    // sendBeacon survives the page being left (e.g. clicking an outgoing link)
+    if (!navigator.sendBeacon?.('/api/track', new Blob([body], { type: 'application/json' }))) {
+      void fetch('/api/track', { method: 'POST', body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
+    }
+  } catch {
+    /* statistics must never break the page */
+  }
+}
+
+export function Analytics() {
+  useEffect(() => {
+    track({ type: 'view', ref: document.referrer });
+
+    const onClick = (event: MouseEvent) => {
+      const label = (event.target as HTMLElement).closest?.<HTMLElement>('[data-track]')?.dataset.track;
+      if (label) track({ type: 'click', label });
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+
+  return null;
 }

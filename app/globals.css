@@ -518,3 +518,19 @@ html {
 .sound-off .sound-on-mark {
   display: none;
 }
+
+/* ---------- text selection ---------- */
+/* Dragging over the public page no longer highlights text. Contact details stay
+   selectable on purpose (.selectable): visitors need to be able to copy them. */
+.site-cursor {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.site-cursor img {
+  -webkit-user-drag: none;
+}
+.site-cursor .selectable {
+  -webkit-user-select: text;
+  user-select: text;
+}

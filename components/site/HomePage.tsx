@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getSiteContent, makeT, pick, resolveSiteUrl } from '@/lib/content';
 import { getLevelInfo, getToday } from '@/lib/level';
 import type { Lang, SiteContent } from '@/lib/types';
-import { AvatarImage, CopyButton, CountUp, CursorFx, Effects, MotionToggle, SoundFx, SoundToggle, ThemeToggle, Tilt } from './client';
+import { Analytics, AvatarImage, CopyButton, CountUp, CursorFx, Effects, MotionToggle, SoundFx, SoundToggle, ThemeToggle, Tilt } from './client';
 import { Icon, type IconName } from './icons';
 
 type T = (key: string) => string;
@@ -445,7 +445,7 @@ function PartnersSection({ c, lang, t }: { c: SiteContent; lang: Lang; t: T }) {
                     </li>
                   ))}
               </ul>
-              <a href={safeHref(partner.url)} target="_blank" rel="sponsored noopener noreferrer" className="btn-primary mt-6 w-full justify-between">
+              <a href={safeHref(partner.url)} target="_blank" rel="sponsored noopener noreferrer" data-track={`partner:${partner.name}`} className="btn-primary mt-6 w-full justify-between">
                 <span>
                   {t('partners.visit')} · {hostOf(partner.url)}
                 </span>
@@ -479,12 +479,12 @@ function ContactSection({ c, lang, t }: { c: SiteContent; lang: Lang; t: T }) {
                   <Icon name={item.type as IconName} className="size-6" />
                   <span className="font-display text-xs font-semibold tracking-[0.25em] uppercase">{pick(item.label, lang)}</span>
                 </div>
-                <p className="mt-4 flex-1 font-display text-2xl font-bold break-all sm:text-3xl">{item.display}</p>
+                <p className="selectable mt-4 flex-1 font-display text-2xl font-bold break-all sm:text-3xl">{item.display}</p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <a href={safeHref(item.href)} className="btn-primary" {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                  <a href={safeHref(item.href)} data-track={`contact:${item.type}`} className="btn-primary" {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                     {pick(item.action, lang) || pick(item.label, lang)}
                   </a>
-                  <CopyButton value={item.copy || item.display} label={t('contact.copy')} copiedLabel={t('contact.copied')} />
+                  <CopyButton value={item.copy || item.display} label={t('contact.copy')} copiedLabel={t('contact.copied')} track={`copy:${item.type}`} />
                 </div>
               </div>
             </div>
@@ -590,6 +590,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
       <Effects />
       <CursorFx />
       <SoundFx />
+      <Analytics />
     </div>
   );
 }

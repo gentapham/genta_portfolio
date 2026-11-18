@@ -58,6 +58,20 @@ async function createPool(): Promise<Pool> {
       KEY idx_collection_order (collection, sort_order)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS events (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      day DATE NOT NULL,
+      type VARCHAR(16) NOT NULL,
+      path VARCHAR(64) NOT NULL DEFAULT '',
+      label VARCHAR(64) NOT NULL DEFAULT '',
+      visitor CHAR(16) NOT NULL,
+      device VARCHAR(8) NOT NULL DEFAULT '',
+      referrer VARCHAR(128) NOT NULL DEFAULT '',
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_day_type (day, type)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
   await seed(pool);
   await migrate(pool);
   return pool;

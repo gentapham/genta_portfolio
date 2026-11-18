@@ -19,9 +19,12 @@ function Brand({ base }: { base: string }) {
 function Nav({ base }: { base: string }) {
   return (
     <nav className="grid gap-6">
-      <NavLink href={base} exact>
-        Tổng quan
-      </NavLink>
+      <div>
+        <NavLink href={base} exact>
+          Tổng quan
+        </NavLink>
+        <NavLink href={`${base}/stats`}>Thống kê truy cập</NavLink>
+      </div>
       {SECTION_GROUPS.map((group) => (
         <div key={group}>
           <p className="mb-1 px-3 font-display text-[11px] font-semibold tracking-[0.25em] text-muted/70 uppercase">{group}</p>

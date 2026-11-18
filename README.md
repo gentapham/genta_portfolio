@@ -38,6 +38,8 @@ Trong trang quản trị có thể thêm, sửa, xoá và sắp xếp: thông ti
 
 Sau khi lưu, trang chính được cập nhật ngay (cache được làm mới theo yêu cầu).
 
+Mục **Thống kê truy cập** hiển thị lượt xem, số khách theo ngày, nguồn truy cập, thiết bị, ngôn ngữ và lượt bấm vào link dịch vụ / liên hệ trong 30 ngày. Số liệu nằm trong bảng `events`. Không tính bot và không tính lượt truy cập của người đang đăng nhập admin. Trang không lưu địa chỉ IP, chỉ lưu một mã băm đổi mỗi ngày.
+
 ## SEO và chia sẻ Facebook / Zalo
 
 Địa chỉ website mặc định là `https://genta.click`. Nếu đổi tên miền, vào **Cài đặt → SEO & Chia sẻ** và sửa ô **Địa chỉ website**. Facebook và Zalo chỉ nhận ảnh chia sẻ có địa chỉ đầy đủ, nên ô này phải khớp với tên miền thật.

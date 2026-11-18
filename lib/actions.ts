@@ -19,6 +19,7 @@ import { CONTENT_TAG } from './content';
 import { createItem, deleteItem, moveItem, readItem, readSingle, updateItem, writeSingle } from './db';
 import { UploadError, removeImage, saveImage } from './media';
 import { findSection, type Field, type Section } from './model';
+import { clearStats } from './stats';
 
 export interface FormState {
   ok: boolean;
@@ -251,4 +252,11 @@ export async function saveAccount(_prev: FormState, formData: FormData): Promise
   // every other session is now invalid
   await createSession({ ...config, username, passwordHash, segment });
   redirect(`/${segment}/account?saved=1`);
+}
+
+// ---------- statistics ----------
+export async function resetStats(): Promise<void> {
+  await requireAdmin();
+  await clearStats();
+  redirect(`${await adminBase()}/stats?cleared=1`);
 }
