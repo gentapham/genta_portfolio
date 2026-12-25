@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { asset } from '@/lib/paths';
 
 /**
  * Page-wide progressive enhancements, mounted once:
@@ -362,7 +363,7 @@ export function CursorFx() {
 // ---------------------------------------------------------------------------
 // Sound: background music + synthesized UI sounds, muted with one button.
 // ---------------------------------------------------------------------------
-const MUSIC_SRC = '/audio/background.mp3';
+const MUSIC_SRC = asset('/audio/background.mp3');
 const MUSIC_VOLUME = 0.22;
 const MUSIC_POSITION_KEY = 'genta.musicTime';
 
@@ -559,33 +560,3 @@ export function SoundToggle({ label }: { label: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Visit statistics: one "view" per page load, plus clicks on [data-track] links.
-// ---------------------------------------------------------------------------
-function track(payload: { type: 'view' | 'click'; label?: string; ref?: string }): void {
-  try {
-    const path = window.location.pathname.replace(/\/+$/, '') || '/';
-    const body = JSON.stringify({ ...payload, path });
-    // sendBeacon survives the page being left (e.g. clicking an outgoing link)
-    if (!navigator.sendBeacon?.('/api/track', new Blob([body], { type: 'application/json' }))) {
-      void fetch('/api/track', { method: 'POST', body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
-    }
-  } catch {
-    /* statistics must never break the page */
-  }
-}
-
-export function Analytics() {
-  useEffect(() => {
-    track({ type: 'view', ref: document.referrer });
-
-    const onClick = (event: MouseEvent) => {
-      const label = (event.target as HTMLElement).closest?.<HTMLElement>('[data-track]')?.dataset.track;
-      if (label) track({ type: 'click', label });
-    };
-    document.addEventListener('click', onClick);
-    return () => document.removeEventListener('click', onClick);
-  }, []);
-
-  return null;
-}

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { getSiteContent, pick, resolveSiteUrl } from './content';
+import { asset } from './paths';
 import type { Lang } from './types';
 
 const OG_LOCALE: Record<Lang, string> = { vi: 'vi_VN', en: 'en_US' };
@@ -15,7 +16,8 @@ export const siteViewport: Viewport = {
 export async function buildMetadata(lang: Lang): Promise<Metadata> {
   const { seo, profile } = await getSiteContent();
   const siteUrl = resolveSiteUrl(seo);
-  const path = lang === 'vi' ? '/' : '/en';
+  const page = (l: Lang) => (l === 'vi' ? `${siteUrl}/` : `${siteUrl}/en`);
+  const path = page(lang);
   const title = pick(seo.title, lang);
   const description = pick(seo.description, lang);
   // Facebook and Zalo only accept absolute image URLs
@@ -36,7 +38,7 @@ export async function buildMetadata(lang: Lang): Promise<Metadata> {
     publisher: seo.siteName,
     alternates: {
       canonical: path,
-      languages: { vi: '/', en: '/en', 'x-default': '/' },
+      languages: { vi: page('vi'), en: page('en'), 'x-default': page('vi') },
     },
     openGraph: {
       type: 'profile',
@@ -68,11 +70,11 @@ export async function buildMetadata(lang: Lang): Promise<Metadata> {
       : { index: false, follow: false },
     icons: {
       icon: [
-        { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
+        { url: asset('/favicon-32.png'), sizes: '32x32', type: 'image/png' },
       ],
-      apple: [{ url: '/logo.png', sizes: '192x192' }],
+      apple: [{ url: asset('/logo.png'), sizes: '192x192' }],
     },
-    manifest: '/manifest.webmanifest',
+    manifest: asset('/manifest.webmanifest'),
     ...(seo.facebookAppId ? { facebook: { appId: seo.facebookAppId } } : {}),
     ...(seo.googleVerification ? { verification: { google: seo.googleVerification } } : {}),
     formatDetection: { telephone: false },

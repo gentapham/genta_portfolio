@@ -9,10 +9,8 @@ next-env.d.ts
 .env.local
 .env.*.local
 
-# images uploaded from the admin (seed-* files are committed)
-uploads/*
-!uploads/seed-*
-!uploads/.gitkeep
-
 # local agent tooling, not part of the app
 .agent/
+
+# thư mục ảnh của bản cũ (không còn dùng)
+uploads/

@@ -2,8 +2,9 @@ import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { getSiteContent, makeT, pick, resolveSiteUrl } from '@/lib/content';
 import { getLevelInfo, getToday } from '@/lib/level';
+import { asset } from '@/lib/paths';
 import type { Lang, SiteContent } from '@/lib/types';
-import { Analytics, AvatarImage, CopyButton, CountUp, CursorFx, Effects, MotionToggle, SoundFx, SoundToggle, ThemeToggle, Tilt } from './client';
+import { AvatarImage, CopyButton, CountUp, CursorFx, Effects, MotionToggle, SoundFx, SoundToggle, ThemeToggle, Tilt } from './client';
 import { Icon, type IconName } from './icons';
 
 type T = (key: string) => string;
@@ -34,7 +35,7 @@ function Header({ lang, t, nickname }: { lang: Lang; t: T; nickname: string }) {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <a href="#top" className="flex items-center gap-3 font-display text-lg font-bold tracking-[0.25em] uppercase">
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo */}
-          <img src="/logo.png" alt="" width={32} height={32} className="size-8" />
+          <img src={asset('/logo.png')} alt="" width={32} height={32} className="size-8" />
           <span>{nickname}</span>
         </a>
 
@@ -134,7 +135,7 @@ function Hero({ c, lang, t, today }: { c: SiteContent; lang: Lang; t: T; today: 
           <aside className="hud-frame [--cut:22px]">
             <div className="hud-inner relative">
               <div className="relative aspect-4/5 overflow-hidden bg-surface-2">
-                <AvatarImage src={profile.avatar} alt={`${profile.nickname} — ${pick(profile.fullName, lang)}`} />
+                <AvatarImage src={asset(profile.avatar)} alt={`${profile.nickname} — ${pick(profile.fullName, lang)}`} />
                 {/* scrims only behind the labels; the face area stays at full brightness */}
                 <div className="scanline" aria-hidden="true" />
                 <div className="absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/45 to-transparent" />
@@ -590,7 +591,6 @@ export async function HomePage({ lang }: { lang: Lang }) {
       <Effects />
       <CursorFx />
       <SoundFx />
-      <Analytics />
     </div>
   );
 }

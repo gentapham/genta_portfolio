@@ -1,9 +1,5 @@
-import { cacheLife } from 'next/cache';
-
-/** Today's date in Vietnam (yyyy-mm-dd). Cached so the page stays static and refreshes hourly. */
+/** Today's date in Vietnam (yyyy-mm-dd), fixed at build time; the scheduled workflow rebuilds the site weekly. */
 export async function getToday(): Promise<string> {
-  'use cache';
-  cacheLife('hours');
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 }
 

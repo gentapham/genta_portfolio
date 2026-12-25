@@ -1,3 +1,5 @@
+> **Lưu ý (từ bản 2.0):** dự án đã chuyển sang bản tĩnh chạy trên GitHub Pages. Không còn MySQL, trang quản trị, API hay thống kê; nội dung nằm trong `content/site.json`. Các phần bên dưới nhắc tới admin/database chỉ đúng với tag `v1-dynamic`.
+
 ---
 trigger: always_on
 ---
